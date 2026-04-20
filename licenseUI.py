@@ -69,19 +69,16 @@ def _txt_left(surf, font, text, color, x, cy):
 # ── Core deblurring math (extracted from the notebook) ───────────────────────
 
 def _make_motion_psf(length: int, angle: float, kernel_size=None):
+    length = int(length)
     if kernel_size is None:
         kernel_size = length if length % 2 == 1 else length + 1
+    kernel_size = max(3, kernel_size)
+
     psf = np.zeros((kernel_size, kernel_size), dtype=np.float64)
     cx = cy = kernel_size // 2
-    rad = np.deg2rad(-angle)
-    dx, dy = np.cos(rad), np.sin(rad)
-    half = (length - 1) / 2.0
-    for i in range(length):
-        t = i - half
-        x = int(round(cx + t * dx))
-        y = int(round(cy + t * dy))
-        if 0 <= x < kernel_size and 0 <= y < kernel_size:
-            psf[y, x] = 1.0
+    psf[cy, cx - length//2 : cx - length//2 + length] = 1.0
+    M = cv2.getRotationMatrix2D((cx, cy), -angle, 1.0)
+    psf = cv2.warpAffine(psf, M, (kernel_size, kernel_size), flags=cv2.INTER_LINEAR)
     total = psf.sum()
     return psf / total if total > 0 else psf
 
@@ -100,12 +97,17 @@ def _psf_to_otf(psf, shape):
 
 
 def _wiener_channel(channel, psf, K):
+    ph, pw = psf.shape
+    pad_h, pad_w = ph * 2, pw * 2
+    padded = cv2.copyMakeBorder(channel, pad_h, pad_h, pad_w, pad_w, cv2.BORDER_REPLICATE)
+
     psf_n = psf / psf.sum()
-    H     = _psf_to_otf(psf_n, channel.shape)
-    Y     = np.fft.fft2(channel.astype(np.float64))
+    H     = _psf_to_otf(psf_n, padded.shape)
+    Y     = np.fft.fft2(padded.astype(np.float64))
     H_c   = np.conj(H)
     W     = H_c / (np.abs(H) ** 2 + K)
-    return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
+    restored = np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
+    return restored[pad_h:-pad_h, pad_w:-pad_w]
 
 
 def _rl_channel(channel, psf, iters=35):

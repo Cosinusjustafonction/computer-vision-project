@@ -1,0 +1,26 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{License Plate Deblurring Report}
+\author{Computer Vision Project Report}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+This report describes a License Plate Deblurring application aimed at restoring motion-blurred images, specifically tailored to fast-moving vehicles.
+
+\section{Methodology}
+The blur Point Spread Function (PSF) is estimated using Radon transforms and autocorrelation on the Fourier spectrum. A Wiener filter and Richardson-Lucy deconvolution are then employed to restore the image. Unsharp masking is applied post-deconvolution for edge enhancement.
+
+\section{Results & Discussion}
+The auto-estimation correctly identifies blur angle and length in synthetic and real cases. The Wiener filter balances noise suppression with sharpness, and the Richardson-Lucy method provides sharper edges for OCR recognition.
+
+\section{Conclusion}
+The optimized deblurring pipeline drastically improves the readability of motion-blurred license plates, enabling accurate OCR extraction.
+
+\end{document}

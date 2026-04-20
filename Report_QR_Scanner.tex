@@ -1,0 +1,26 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Barcode and QR Code Scanner Report}
+\author{Computer Vision Project Report}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+This report describes the implementation of a 1-D Barcode and QR Code Scanner. The application detects, localises, and decodes barcodes and QR codes from still images.
+
+\section{Methodology}
+Two complementary approaches are used: a from-scratch algorithm utilizing gradient analysis, morphological operations, and contour reasoning, alongside a more robust implementation utilizing OpenCV and pyzbar. The application processes uploaded images to locate the barcode and extract its payload.
+
+\section{Results & Discussion}
+The dual approach ensures that even degraded or skewed codes can be located and decoded. The from-scratch method provides educational insight into the underlying computer vision mechanisms, while pyzbar offers robust decoding for production.
+
+\section{Conclusion}
+The interactive scanner successfully decodes both 1-D barcodes and QR codes from varying image conditions.
+
+\end{document}
