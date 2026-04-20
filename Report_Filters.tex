@@ -1,0 +1,26 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Instagram-Style Filters Report}
+\author{Computer Vision Project Report}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+This report details the implementation of an Instagram-Style Filters application. The system applies a variety of custom 2D convolutions, non-linear filters, and color transformations.
+
+\section{Methodology}
+A modular filtering pipeline was developed. It includes linear filters (custom kernel convolutions), non-linear filters (median and bilateral for edge preservation), and various artistic effects such as sepia, vignette, and pencil sketch. The UI allows users to stack and configure these effects interactively.
+
+\section{Results & Discussion}
+The filter pipeline applies effects with minimal latency. Edge-preserving filters successfully reduce noise while maintaining structural integrity, and the color transformations correctly map into new color spaces (HSV, LAB) for manipulation.
+
+\section{Conclusion}
+The flexible architecture makes it easy to stack filters sequentially, replicating popular social media image enhancements.
+
+\end{document}

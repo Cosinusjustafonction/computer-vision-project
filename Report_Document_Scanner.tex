@@ -1,0 +1,26 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Document Scanner Report}
+\author{Computer Vision Project Report}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+This report outlines a Document Scanner application which takes arbitrary images containing documents and performs edge detection and perspective transforms to produce a scanned output.
+
+\section{Methodology}
+The pipeline consists of converting the image to grayscale, applying Gaussian blur, followed by Canny edge detection. Morphological operations are used to close gaps, and contour detection extracts the document outline. A perspective transform is then applied to warp the document to a top-down orthogonal view.
+
+\section{Results & Discussion}
+The methodology effectively isolates document boundaries against contrasting backgrounds. The final perspective transform corrects skewed photos into clean, flat document images suitable for OCR or archiving.
+
+\section{Conclusion}
+The scanner automates the tedious process of manual cropping and perspective correction, mimicking real-world mobile scanning applications.
+
+\end{document}
