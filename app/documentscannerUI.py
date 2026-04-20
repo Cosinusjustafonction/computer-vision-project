@@ -1,8 +1,9 @@
 import pygame
 import os
+from . import utils
 
 # Default folder to browse
-FOLDER = os.path.join(os.path.dirname(__file__), "testimage")
+FOLDER = utils.project_path("sample_images")
 
 # ── DS ClipNote colour palette ──────────────────────────────────────────────
 COL_TOP_BG     = (255, 255, 255)

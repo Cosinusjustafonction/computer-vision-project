@@ -11,9 +11,10 @@ import pygame
 import numpy as np
 import cv2
 import os
-import tkinter as tk
-from tkinter import filedialog
+from . import utils
 import threading
+from skimage.restoration import denoise_tv_chambolle
+from skimage.metrics import structural_similarity as _ssim
 
 # Lazy easyocr reader (loaded once on first use to avoid startup delay)
 _ocr_reader   = None
@@ -108,43 +109,56 @@ def _wiener_channel(channel, psf, K):
     return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
 
 
-def _rl_channel(channel, psf, iters=35):
+def _tv_denoise(channel, weight=0.08):
+    """Total Variation denoising — removes ringing artifacts from Wiener."""
+    return denoise_tv_chambolle(
+        channel.astype(np.float64), weight=weight
+    ).astype(np.float32)
+
+
+def _laplacian_var(channel):
+    """Laplacian variance — classic sharpness metric."""
+    u8 = (np.clip(channel, 0, 1) * 255).astype(np.uint8)
+    return cv2.Laplacian(u8, cv2.CV_64F).var()
+
+
+def _quality_score(restored, original):
+    """SSIM-based score: rewards structural preservation + mild sharpness gain.
+
+    Returns 0 if SSIM < 0.5 (catastrophic artifacts detected).
     """
-    Richardson-Lucy iterative deconvolution.
-    Produces sharper edges than Wiener at the cost of more computation.
-    """
-    psf_n   = psf / psf.sum()
-    psf_T   = psf_n[::-1, ::-1]          # transposed (flipped) PSF
-    u       = channel.astype(np.float64).copy()
-    u       = np.clip(u, 1e-6, None)
-    eps     = 1e-8
-    for _ in range(iters):
-        conv_u  = cv2.filter2D(u, -1, psf_n,
-                               borderType=cv2.BORDER_REFLECT)
-        ratio   = channel.astype(np.float64) / (conv_u + eps)
-        u       = u * cv2.filter2D(ratio, -1, psf_T,
-                                   borderType=cv2.BORDER_REFLECT)
-        u       = np.clip(u, 0.0, 1.0)
-    return u.astype(np.float32)
+    ssim_val = _ssim(restored, original, data_range=1.0)
+    if ssim_val < 0.5:
+        return 0.0
+    lap_r = _laplacian_var(restored)
+    lap_o = _laplacian_var(original)
+    # Sharpness gain, capped to prevent ringing from dominating
+    gain = (lap_r - lap_o) / (lap_o + 1e-6)
+    gain = max(0.0, min(gain, 0.5))
+    return ssim_val * (1.0 + gain)
 
 
-def _sharpness(channel):
-    """Laplacian variance — proxy for image sharpness."""
-    lap = cv2.Laplacian((channel * 255).astype(np.uint8), cv2.CV_64F)
-    return lap.var()
-
-
-def _best_K_wiener(channel, psf, candidates=(1e-3, 5e-3, 1e-2, 3e-2, 0.1)):
-    """Try a few K values and return the one with the sharpest Wiener output."""
-    best_K   = candidates[0]
-    best_shp = -1.0
+def _best_K_wiener(channel, psf, candidates=(3e-2, 5e-2, 0.08, 0.1, 0.15, 0.2)):
+    """Try K values, pick the one with best SSIM-based quality after TV denoising."""
+    best_K = candidates[len(candidates) // 2]
+    best_q = -1.0
     for K in candidates:
         out = _wiener_channel(channel, psf, K)
-        s   = _sharpness(out)
-        if s > best_shp:
-            best_shp = s
-            best_K   = K
+        out = _tv_denoise(out, weight=0.10)
+        q   = _quality_score(out, channel)
+        if q > best_q:
+            best_q = q
+            best_K = K
     return best_K
+
+
+def _enhance_simple(channel_f32):
+    """Simple enhancement fallback: CLAHE + mild unsharp."""
+    u8 = (np.clip(channel_f32, 0, 1) * 255).astype(np.uint8)
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    enhanced = clahe.apply(u8).astype(np.float32) / 255.0
+    blurred = cv2.GaussianBlur(enhanced, (3, 3), 0)
+    return np.clip(enhanced + 0.5 * (enhanced - blurred), 0, 1)
 
 
 def _unsharp(channel_f32, strength=1.2, ksize=3):
@@ -168,13 +182,11 @@ def _radon_var(spectrum, angle_deg):
     return rot.sum(axis=0).var()
 
 
-def _estimate_psf_auto(gray):
+def _estimate_angle_fft(gray):
     """
-    Estimate blur length and angle from the log-magnitude FFT spectrum.
-    Uses Radon-variance for angle, then autocorrelation for length.
-    Falls back to a conservative default if the estimate looks unreliable.
+    Estimate dominant motion-blur angle from the FFT spectrum.
+    Returns angle in degrees [0, 180).
     """
-    # Work on a small copy for speed
     h, w = gray.shape
     SCALE = 400 / max(h, w)
     small = cv2.resize(gray, (int(w * SCALE), int(h * SCALE)))
@@ -186,42 +198,44 @@ def _estimate_psf_auto(gray):
     masked[cy2-6:cy2+7, :] = 0
     masked[:, cx2-6:cx2+7] = 0
 
-    # ── Angle: maximum-variance Radon projection ──────────────────────────────
     angles    = np.arange(0, 180, 1.0)
     variances = np.array([_radon_var(masked, a) for a in angles])
     best_perp = angles[np.argmax(variances)]
-    blur_angle = float((best_perp + 90) % 180)
+    return float((best_perp + 90) % 180)
 
-    # ── Length: autocorrelation of the 1-D power along blur direction ─────────
-    M   = cv2.getRotationMatrix2D((cx2, cy2), blur_angle, 1.0)
-    rot = cv2.warpAffine(spec, M, (sw, sh), borderValue=0)
-    # Use a wider band (±6 rows) for robustness
-    band  = rot[cy2-6:cy2+7, :].mean(axis=0).astype(np.float64)
-    power = band ** 2
-    half  = power[sw//2:]
 
-    # Autocorrelation: first zero-crossing after the peak tells us the period
-    ac = np.correlate(half - half.mean(), half - half.mean(), mode='full')
-    ac = ac[len(ac)//2:]          # keep positive lags
-    # Find first negative crossing after lag 0
-    sign_changes = np.where(np.diff(np.sign(ac)))[0]
-    if len(sign_changes) > 0 and sign_changes[0] > 0:
-        period = sign_changes[0] * 2
-        blur_L = int(np.clip(round(sw / period), 5, 60))
-    else:
-        # Fallback: fringe-spacing method
-        thresh = half.mean() * 0.4
-        dips   = np.where(half < thresh)[0]
-        if len(dips) > 0 and dips[0] > 1:
-            blur_L = int(np.clip(round(sw / (2 * dips[0])), 5, 60))
-        else:
-            blur_L = 20   # safe default — clearly visible correction
+def _estimate_psf_auto(gray):
+    """
+    Estimate blur length and angle by grid-searching over candidate lengths.
+    Uses Wiener + TV denoising with SSIM-based quality scoring.
+    Max length capped at 25 px to avoid catastrophic over-estimation.
+    """
+    angle = _estimate_angle_fft(gray)
 
-    # Safety: if estimate is suspiciously small, bump it up
-    if blur_L < 7:
-        blur_L = 15
+    best_L   = 11
+    best_q   = -1.0
+    # Coarse search (capped at 25)
+    for L in range(5, 26, 4):
+        psf = _make_motion_psf(L, angle)
+        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1, 0.15))
+        out = _wiener_channel(gray, psf, K)
+        out = _tv_denoise(out, weight=0.10)
+        q   = _quality_score(out, gray)
+        if q > best_q:
+            best_q = q
+            best_L = L
+    # Fine search around best
+    for L in range(max(3, best_L - 3), min(26, best_L + 4)):
+        psf = _make_motion_psf(L, angle)
+        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1))
+        out = _wiener_channel(gray, psf, K)
+        out = _tv_denoise(out, weight=0.10)
+        q   = _quality_score(out, gray)
+        if q > best_q:
+            best_q = q
+            best_L = L
 
-    return blur_L, blur_angle
+    return best_L, angle
 
 
 def _detect_plate_bbox(img_u8_gray):
@@ -410,7 +424,7 @@ class LicenseUI:
         self._sl_ang   = _Slider(pygame.Rect(30, 230, 360, 20),
                                  0, 179, 0, "Angle (deg)")
         self._sl_K     = _Slider(pygame.Rect(30, 295, 360, 20),
-                                 1e-6, 1.0, 5e-4, "K (reg.)",
+                                 1e-3, 1.0, 5e-2, "K (reg.)",
                                  is_float=True, log=True)
 
     # ── fonts ─────────────────────────────────────────────────────────────────
@@ -418,26 +432,17 @@ class LicenseUI:
     def _init_fonts(self):
         if self._ready:
             return
-        fp = os.path.join(os.path.dirname(__file__), "dsi_shell",
-                          "assets", "fonts", "PressStart2P-Regular.ttf")
-        if os.path.exists(fp):
-            self._fT = pygame.font.Font(fp, 16)
-            self._fB = pygame.font.Font(fp, 11)
-            self._fS = pygame.font.Font(fp, 8)
-        else:
-            self._fT = pygame.font.SysFont("courier", 20, bold=True)
-            self._fB = pygame.font.SysFont("courier", 14, bold=True)
-            self._fS = pygame.font.SysFont("courier", 11)
+        self._fT = pygame.font.SysFont("courier", 20, bold=True)
+        self._fB = pygame.font.SysFont("courier", 14, bold=True)
+        self._fS = pygame.font.SysFont("courier", 11)
         self._ready = True
 
     # ── image I/O ─────────────────────────────────────────────────────────────
 
     def _open_dialog(self):
-        root = tk.Tk(); root.withdraw()
-        p = filedialog.askopenfilename(
+        p = utils.open_file_dialog(
             title="Open blurred image",
             filetypes=[("Images", "*.jpg *.jpeg *.png *.bmp *.tiff")])
-        root.destroy()
         if not p:
             return None
         return cv2.imread(p)
@@ -488,27 +493,34 @@ class LicenseUI:
         self.status = "Deblurring…"
 
         if self._is_color:
-            # Work in YCrCb — deblur luminance only to avoid colour fringing
             img_u8  = (np.clip(self.image_rgb, 0, 255)).astype(np.uint8)
             ycrcb   = cv2.cvtColor(img_u8, cv2.COLOR_RGB2YCrCb).astype(np.float32)
             Y       = ycrcb[:, :, 0] / 255.0
 
             if self.auto_mode:
-                # Auto-tune K, then refine with RL for crisp edges
                 best_K = _best_K_wiener(Y, psf)
                 K      = best_K
                 self._sl_K.value = K
-                Y_rest = _rl_channel(Y, psf, iters=40)
-            else:
-                Y_rest = _wiener_channel(Y, psf, K)
 
-            Y_rest = _unsharp(Y_rest, strength=0.8)
+            # Wiener + TV pipeline
+            Y_rest = _wiener_channel(Y, psf, K)
+            Y_rest = _tv_denoise(Y_rest, weight=0.10)
+
+            # SSIM-guided blending: prevent catastrophic artifacts
+            ssim_val = _ssim(Y_rest, Y, data_range=1.0)
+            if ssim_val < 0.45:
+                # Catastrophic — fall back entirely
+                Y_rest = _enhance_simple(Y)
+                self.status = "Deconv failed → using enhancement"
+            elif ssim_val < 0.75:
+                # Partial — blend restored with original
+                alpha  = (ssim_val - 0.45) / 0.30   # 0 at 0.45, 1 at 0.75
+                Y_rest = alpha * Y_rest + (1.0 - alpha) * Y
+                Y_rest = _unsharp(Y_rest.astype(np.float32), strength=0.4)
+            else:
+                Y_rest = _unsharp(Y_rest, strength=0.3)
+
             ycrcb[:, :, 0] = np.clip(Y_rest * 255.0, 0, 255)
-            # Also slightly sharpen chroma to avoid muddy colours
-            Cr = ycrcb[:, :, 1] / 255.0
-            Cb = ycrcb[:, :, 2] / 255.0
-            ycrcb[:, :, 1] = np.clip(_unsharp(Cr, strength=0.3) * 255.0, 0, 255)
-            ycrcb[:, :, 2] = np.clip(_unsharp(Cb, strength=0.3) * 255.0, 0, 255)
             restored_rgb = cv2.cvtColor(ycrcb.astype(np.uint8), cv2.COLOR_YCrCb2RGB)
             self.restored = restored_rgb.astype(np.float32) / 255.0
         else:
@@ -517,12 +529,23 @@ class LicenseUI:
                 best_K = _best_K_wiener(ch, psf)
                 K      = best_K
                 self._sl_K.value = K
-                out = _rl_channel(ch, psf, iters=40)
-            else:
-                out = _wiener_channel(ch, psf, K)
-            self.restored = _unsharp(out, strength=0.8)
+            out = _wiener_channel(ch, psf, K)
+            out = _tv_denoise(out, weight=0.10)
 
-        self.status = f"Done  L={L} θ={ang:.0f}°  K={K:.1e}"
+            # SSIM-guided blending
+            ssim_val = _ssim(out, ch, data_range=1.0)
+            if ssim_val < 0.45:
+                out = _enhance_simple(ch)
+                self.status = "Deconv failed → using enhancement"
+            elif ssim_val < 0.75:
+                alpha = (ssim_val - 0.45) / 0.30
+                out   = alpha * out + (1.0 - alpha) * ch
+                out   = _unsharp(out.astype(np.float32), strength=0.4)
+            else:
+                out = _unsharp(out, strength=0.3)
+            self.restored = out
+
+        self.status = f"Done  L={L} θ={ang:.0f}°  K={K:.1e}  SSIM={ssim_val:.2f}"
         self.save_status = ""
         # Reset OCR when a new deblur is done
         self.ocr_text   = ""
@@ -534,37 +557,49 @@ class LicenseUI:
         if self.restored is None:
             self.ocr_status = "Deblur first."
             return
-        self.ocr_status = "Loading OCR…"
+        if getattr(self, '_ocr_busy', False):
+            return
+        self._ocr_busy  = True
+        self.ocr_status = "Loading OCR engine…"
         self.ocr_text   = ""
         self.plate_bbox = None
 
-        # Convert restored to grayscale uint8
-        if self.restored.ndim == 3:
-            gray_u8 = cv2.cvtColor(
-                (np.clip(self.restored, 0, 1) * 255).astype(np.uint8),
-                cv2.COLOR_RGB2GRAY)
-        else:
-            gray_u8 = (np.clip(self.restored, 0, 1) * 255).astype(np.uint8)
+        # Snapshot restored image for the thread
+        restored_snap = self.restored.copy()
 
-        bbox = _detect_plate_bbox(gray_u8)
-        self.plate_bbox = bbox
-        self.ocr_status = "Reading plate…"
+        def _worker():
+            try:
+                if restored_snap.ndim == 3:
+                    gray_u8 = cv2.cvtColor(
+                        (np.clip(restored_snap, 0, 1) * 255).astype(np.uint8),
+                        cv2.COLOR_RGB2GRAY)
+                else:
+                    gray_u8 = (np.clip(restored_snap, 0, 1) * 255).astype(np.uint8)
 
-        text = _run_plate_ocr(gray_u8, bbox)
-        self.ocr_text   = text if text else "(not readable)"
-        self.ocr_status = f"Plate: {self.ocr_text}" if text else "Could not read plate"
+                bbox = _detect_plate_bbox(gray_u8)
+                self.plate_bbox = bbox
+                self.ocr_status = "Reading plate…"
+
+                text = _run_plate_ocr(gray_u8, bbox)
+                self.ocr_text   = text if text else "(not readable)"
+                self.ocr_status = (f"Plate: {self.ocr_text}"
+                                   if text else "Could not read plate")
+            except Exception as e:
+                self.ocr_status = f"OCR error: {e}"
+            finally:
+                self._ocr_busy = False
+
+        threading.Thread(target=_worker, daemon=True).start()
 
     def save_result(self):
         if self.restored is None:
             self.save_status = "Deblur first."
             return
-        root = tk.Tk(); root.withdraw()
-        p = filedialog.asksaveasfilename(
+        p = utils.save_file_dialog(
             defaultextension=".png",
             filetypes=[("PNG", "*.png"), ("JPEG", "*.jpg"), ("All", "*.*")],
             initialfile="deblurred_plate.png",
             title="Save deblurred image")
-        root.destroy()
         if not p:
             self.save_status = "Save cancelled."
             return

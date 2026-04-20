@@ -21,8 +21,7 @@ import pygame
 import numpy as np
 import cv2
 import os
-import tkinter as tk
-from tkinter import filedialog
+from . import utils
 
 # ── DSi Camera palette ────────────────────────────────────────────────────────
 DSI_BG       = (210, 210, 215)   # light silver background
@@ -59,6 +58,12 @@ BTN_Y   = WORK_Y + (WORK_H - BTN_H) // 2
 MODE_HOME    = "HOME"
 MODE_BARCODE = "BARCODE"
 MODE_DOC     = "DOC"
+MODE_ADJUST  = "ADJUST"
+
+# ── DS-style colours for the adjust screen ────────────────────────────────────
+LAVENDER     = (180, 160, 220)
+LAVENDER_LT  = (210, 195, 245)
+LAVENDER_DK  = (140, 120, 185)
 
 # ── Helper ────────────────────────────────────────────────────────────────────
 
@@ -124,29 +129,25 @@ class CameraUI:
         self.doc_error    = ""
         self.save_status  = ""     # feedback shown after save
 
+        # manual-adjust state
+        self._adj_quad    = None   # 4×2 float32 corners (full-res coords)
+        self._adj_drag    = -1     # index of corner being dragged (-1 = none)
+        self._adj_preview = None   # live warp preview (numpy RGB)
+
     # ── fonts ────────────────────────────────────────────────────────────────
 
     def _init_fonts(self):
         if self._ready: return
-        fp = os.path.join(os.path.dirname(__file__), "dsi_shell",
-                          "assets", "fonts", "PressStart2P-Regular.ttf")
-        if os.path.exists(fp):
-            self._fT = pygame.font.Font(fp, 18)
-            self._fB = pygame.font.Font(fp, 13)
-            self._fS = pygame.font.Font(fp, 9)
-        else:
-            self._fT = pygame.font.SysFont("courier", 22, bold=True)
-            self._fB = pygame.font.SysFont("courier", 16, bold=True)
-            self._fS = pygame.font.SysFont("courier", 12, bold=True)
+        self._fT = pygame.font.SysFont("courier", 22, bold=True)
+        self._fB = pygame.font.SysFont("courier", 16, bold=True)
+        self._fS = pygame.font.SysFont("courier", 12, bold=True)
         self._ready = True
 
     # ── image loading ─────────────────────────────────────────────────────────
 
     def _open_dialog(self):
-        root = tk.Tk(); root.withdraw()
-        p = filedialog.askopenfilename(
+        p = utils.open_file_dialog(
             filetypes=[("Images", "*.jpg *.jpeg *.png *.bmp")])
-        root.destroy()
         if not p: return None
         img = cv2.imread(p)
         if img is None: return None
@@ -254,19 +255,33 @@ class CameraUI:
         ], np.float32)
 
     @staticmethod
-    def _is_valid_quad(approx, img_w, img_h, min_frac=0.10):
+    def _is_valid_quad(approx, img_w, img_h, min_frac=0.10, max_frac=0.92):
         """Return True if the 4-point contour looks like a real document quad."""
         if len(approx) != 4:
             return False
         area = cv2.contourArea(approx)
-        if area < img_w * img_h * min_frac:
+        img_area = img_w * img_h
+        if area < img_area * min_frac:
+            return False
+        # Reject quads that cover almost the entire image (= full frame)
+        if area > img_area * max_frac:
+            return False
+        # Reject if any corner is right on the image border (within 2 %)
+        margin_x = img_w * 0.02
+        margin_y = img_h * 0.02
+        pts = approx.reshape(4, 2).astype(np.float32)
+        corners_on_edge = 0
+        for pt in pts:
+            if (pt[0] <= margin_x or pt[0] >= img_w - margin_x or
+                    pt[1] <= margin_y or pt[1] >= img_h - margin_y):
+                corners_on_edge += 1
+        if corners_on_edge >= 3:
             return False
         # Must be convex
         hull = cv2.convexHull(approx)
         if len(hull) != 4:
             return False
         # Check that no interior angle is too acute (< 40 °) or too obtuse (> 140 °)
-        pts = approx.reshape(4, 2).astype(np.float32)
         for i in range(4):
             p1 = pts[(i - 1) % 4]
             p2 = pts[i]
@@ -278,47 +293,168 @@ class CameraUI:
                 return False
         return True
 
-    def _find_doc_contour(self, gray, h, w):
+    @staticmethod
+    def _quad_score(approx, img_w, img_h):
+        """Score a quad: prefer large area AND rectangular angles (close to 90°)."""
+        pts = approx.reshape(4, 2).astype(np.float64)
+        area = cv2.contourArea(approx)
+        area_frac = area / (img_w * img_h)
+        # Compute angle deviation from 90° for each corner
+        angle_penalty = 0.0
+        for i in range(4):
+            v1 = pts[(i - 1) % 4] - pts[i]
+            v2 = pts[(i + 1) % 4] - pts[i]
+            cos_a = np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2) + 1e-9)
+            angle = np.degrees(np.arccos(np.clip(cos_a, -1, 1)))
+            angle_penalty += abs(angle - 90.0)
+        # Average angle deviation (0 = perfect rectangle)
+        avg_dev = angle_penalty / 4.0
+        # Score: area fraction weighted by rectangularity
+        # max_dev=50 → 0 score, 0 dev → full score
+        rect_score = max(0.0, 1.0 - avg_dev / 50.0)
+        return area_frac * rect_score
+
+    def _find_doc_contour(self, gray, h, w, img_rgb=None):
         """
-        Multi-scale edge-based search for the document quad.
+        Multi-strategy search for the document quad.
         Works on a downscaled copy for speed, maps result back to full res.
         """
-        SCALE = 800 / max(h, w)   # keep longest side ≤ 800 px
+        SCALE = 800 / max(h, w)
         small = cv2.resize(gray, (int(w * SCALE), int(h * SCALE)))
         sh, sw = small.shape
 
-        # Enhance contrast before edge detection
-        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-        small = clahe.apply(small)
-
         best = None
-        best_area = 0
+        best_score = 0.0
 
-        for blur_k in [5, 11]:
-            blurred = cv2.GaussianBlur(small, (blur_k, blur_k), 0)
-            # Auto-threshold with Otsu to pick good Canny values
-            otsu_val, _ = cv2.threshold(blurred, 0, 255,
-                                        cv2.THRESH_BINARY | cv2.THRESH_OTSU)
-            lo, hi = otsu_val * 0.5, otsu_val
-            for lo_m, hi_m in [(0.3, 1.0), (0.5, 1.0), (0.2, 0.7)]:
-                edges = cv2.Canny(blurred, lo * lo_m, hi * hi_m)
-                kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (7, 7))
-                closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel)
-                cnts, _ = cv2.findContours(closed, cv2.RETR_LIST,
+        def _consider(approx):
+            """Evaluate a quad candidate and keep it if it's the best so far."""
+            nonlocal best, best_score
+            if not self._is_valid_quad(approx, sw, sh, min_frac=0.08, max_frac=0.92):
+                return
+            sc = self._quad_score(approx, sw, sh)
+            if sc > best_score:
+                best_score = sc
+                best = approx
+
+        def _try_contours(bin_img, close_sizes=(5, 7)):
+            for k_size in close_sizes:
+                kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (k_size, k_size))
+                closed = cv2.morphologyEx(bin_img, cv2.MORPH_CLOSE, kernel)
+                cnts, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL,
                                            cv2.CHAIN_APPROX_SIMPLE)
                 for cnt in sorted(cnts, key=cv2.contourArea, reverse=True)[:10]:
-                    if cv2.contourArea(cnt) < sw * sh * 0.10:
+                    if cv2.contourArea(cnt) < sw * sh * 0.08:
                         break
-                    hull  = cv2.convexHull(cnt)
-                    peri  = cv2.arcLength(hull, True)
-                    for eps in [0.01, 0.02, 0.03, 0.04, 0.06, 0.08]:
-                        approx = cv2.approxPolyDP(hull, eps * peri, True)
-                        if self._is_valid_quad(approx, sw, sh, min_frac=0.10):
-                            area = cv2.contourArea(approx)
-                            if area > best_area:
-                                best_area = area
-                                best = approx
+                    peri = cv2.arcLength(cnt, True)
+                    # Try approxPolyDP directly (NO convex hull)
+                    for eps in [0.015, 0.02, 0.03, 0.04, 0.06, 0.08]:
+                        approx = cv2.approxPolyDP(cnt, eps * peri, True)
+                        if len(approx) == 4:
+                            _consider(approx)
                             break
+
+        def _try_hough(edge_img):
+            """Find 4 dominant lines via Hough and intersect them."""
+            lines = cv2.HoughLinesP(edge_img, 1, np.pi / 180, 80,
+                                    minLineLength=sw // 6, maxLineGap=20)
+            if lines is None or len(lines) < 4:
+                return
+            # Cluster lines into roughly horizontal and roughly vertical
+            h_lines = []
+            v_lines = []
+            for l in lines:
+                x1, y1, x2, y2 = l[0]
+                angle = np.degrees(np.arctan2(y2 - y1, x2 - x1)) % 180
+                length = np.hypot(x2 - x1, y2 - y1)
+                if angle < 35 or angle > 145:
+                    h_lines.append((x1, y1, x2, y2, length))
+                elif 55 < angle < 125:
+                    v_lines.append((x1, y1, x2, y2, length))
+            if len(h_lines) < 2 or len(v_lines) < 2:
+                return
+            # Take top-2 horizontal (by y midpoint) and top-2 vertical (by x midpoint)
+            h_lines.sort(key=lambda l: l[4], reverse=True)
+            v_lines.sort(key=lambda l: l[4], reverse=True)
+            # Pick best pair: one near top, one near bottom for horizontal
+            h_by_y = sorted(h_lines[:8], key=lambda l: (l[1] + l[3]) / 2)
+            v_by_x = sorted(v_lines[:8], key=lambda l: (l[0] + l[2]) / 2)
+            if len(h_by_y) < 2 or len(v_by_x) < 2:
+                return
+            top_h = h_by_y[0]
+            bot_h = h_by_y[-1]
+            left_v = v_by_x[0]
+            right_v = v_by_x[-1]
+
+            def _line_intersect(l1, l2):
+                x1, y1, x2, y2 = l1[:4]
+                x3, y3, x4, y4 = l2[:4]
+                denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+                if abs(denom) < 1e-6:
+                    return None
+                t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom
+                ix = x1 + t * (x2 - x1)
+                iy = y1 + t * (y2 - y1)
+                # Must be within image bounds (with margin)
+                m = max(sw, sh) * 0.1
+                if -m < ix < sw + m and -m < iy < sh + m:
+                    return [ix, iy]
+                return None
+
+            corners = []
+            for hl in [top_h, bot_h]:
+                for vl in [left_v, right_v]:
+                    pt = _line_intersect(hl, vl)
+                    if pt is None:
+                        return
+                    corners.append(pt)
+            quad = np.array(corners, dtype=np.float32).reshape(4, 1, 2).astype(np.int32)
+            _consider(quad)
+
+        # ── Pre-processing ───────────────────────────────────────────────
+        clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+        enhanced = clahe.apply(small)
+        blur_s = cv2.GaussianBlur(enhanced, (0, 0), 2)
+        sharp  = cv2.addWeighted(enhanced, 1.5, blur_s, -0.5, 0)
+
+        # ── Strategy 1: Canny + contour approx (no convex hull) ──────────
+        for blur_k in [3, 5, 9]:
+            blurred = cv2.GaussianBlur(sharp, (blur_k, blur_k), 0)
+            otsu_val, _ = cv2.threshold(blurred, 0, 255,
+                                        cv2.THRESH_BINARY | cv2.THRESH_OTSU)
+            for lo_f, hi_f in [(0.3, 1.0), (0.5, 1.0), (0.15, 0.6)]:
+                edges = cv2.Canny(blurred, otsu_val * lo_f, otsu_val * hi_f)
+                _try_contours(edges, close_sizes=(5, 7, 9))
+                _try_hough(edges)
+
+        # ── Strategy 2: Adaptive threshold ───────────────────────────────
+        if best is None or best_score < 0.15:
+            for block in [15, 25, 41]:
+                adapt = cv2.adaptiveThreshold(
+                    sharp, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                    cv2.THRESH_BINARY_INV, block, 4)
+                _try_contours(adapt, close_sizes=(5, 7))
+
+        # ── Strategy 3: Paper-whiteness mask (colour) ────────────────────
+        if (best is None or best_score < 0.15) and img_rgb is not None:
+            small_rgb = cv2.resize(img_rgb, (sw, sh))
+            hsv = cv2.cvtColor(small_rgb, cv2.COLOR_RGB2HSV)
+            for sat_max, val_min in [(40, 160), (55, 140)]:
+                paper_mask = cv2.inRange(hsv,
+                                         np.array([0, 0, val_min]),
+                                         np.array([180, sat_max, 255]))
+                k = cv2.getStructuringElement(cv2.MORPH_RECT, (7, 7))
+                paper_mask = cv2.morphologyEx(paper_mask, cv2.MORPH_CLOSE, k,
+                                              iterations=2)
+                paper_mask = cv2.morphologyEx(paper_mask, cv2.MORPH_OPEN, k)
+                _try_contours(paper_mask, close_sizes=(5, 7))
+
+        # ── Strategy 4: Morphological gradient ───────────────────────────
+        if best is None or best_score < 0.15:
+            grad_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+            gradient = cv2.morphologyEx(sharp, cv2.MORPH_GRADIENT, grad_k)
+            _, grad_bin = cv2.threshold(gradient, 0, 255,
+                                        cv2.THRESH_BINARY | cv2.THRESH_OTSU)
+            _try_contours(grad_bin, close_sizes=(5, 7))
 
         if best is None:
             return None
@@ -347,33 +483,32 @@ class CameraUI:
         # ── Clean "scan" look ────────────────────────────────────────────────
         small_side = min(dw, dh)
 
-        # 1. Denoise first — bilateral keeps text edges, kills sensor noise
-        #    Run twice with mild params instead of once with strong params
+        # 1. Denoise — bilateral preserves text edges while killing noise
         d = min(9, max(5, small_side // 300))
-        denoised = cv2.bilateralFilter(wgray,  d, sigmaColor=20, sigmaSpace=20)
-        denoised = cv2.bilateralFilter(denoised, d, sigmaColor=20, sigmaSpace=20)
+        denoised = cv2.bilateralFilter(wgray, d, sigmaColor=25, sigmaSpace=25)
 
-        # 2. Very gentle CLAHE — just enough to flatten shadow gradients
-        #    clipLimit=1.2 avoids amplifying residual noise into visible dots
-        tile     = max(8, small_side // 100)
-        clahe    = cv2.createCLAHE(clipLimit=1.2, tileGridSize=(tile, tile))
-        enhanced = clahe.apply(denoised)
+        # 2. Estimate and remove background illumination using a large Gaussian
+        #    This flattens shadows / uneven lighting without losing detail
+        bg_k = max(51, (small_side // 8) | 1)
+        bg   = cv2.GaussianBlur(denoised, (bg_k, bg_k), 0).astype(np.float32)
+        normed = np.clip(denoised.astype(np.float32) / (bg + 1e-5) * 220, 0, 255)
+        normed = normed.astype(np.uint8)
 
-        # 3. Adaptive threshold
-        #    block ~ 1/35 of short side; C=10 is safe for thin strokes
-        block = max(31, (small_side // 35) | 1)
-        clean = cv2.adaptiveThreshold(enhanced, 255,
-                    cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-                    cv2.THRESH_BINARY, block, 10)
+        # 3. Gentle CLAHE for even contrast
+        tile  = max(8, small_side // 100)
+        clahe = cv2.createCLAHE(clipLimit=1.5, tileGridSize=(tile, tile))
+        enhanced = clahe.apply(normed)
 
-        # 4. Open with 3×3 kernel → kills scattered noise dots reliably
-        #    Close with 2×2 → fills tiny gaps inside characters
-        k_open  = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-        k_close = cv2.getStructuringElement(cv2.MORPH_RECT,    (2, 2))
-        clean = cv2.morphologyEx(clean, cv2.MORPH_OPEN,  k_open)
-        clean = cv2.morphologyEx(clean, cv2.MORPH_CLOSE, k_close)
+        # 4. Sharpen lightly — unsharp mask keeps text crisp
+        blur    = cv2.GaussianBlur(enhanced, (0, 0), 2.0)
+        sharp   = cv2.addWeighted(enhanced, 1.4, blur, -0.4, 0)
 
-        return cv2.cvtColor(clean, cv2.COLOR_GRAY2RGB)
+        # 5. Final stretch to full 0-255 range
+        mn, mx = sharp.min(), sharp.max()
+        if mx > mn:
+            sharp = ((sharp.astype(np.float32) - mn) / (mx - mn) * 255).astype(np.uint8)
+
+        return cv2.cvtColor(sharp, cv2.COLOR_GRAY2RGB)
 
     def _scan_document(self, img_rgb):
         self.doc_error  = ""
@@ -381,7 +516,7 @@ class CameraUI:
         h, w = img_rgb.shape[:2]
         gray = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2GRAY)
 
-        doc_contour = self._find_doc_contour(gray, h, w)
+        doc_contour = self._find_doc_contour(gray, h, w, img_rgb=img_rgb)
         annotated   = img_rgb.copy()
 
         if doc_contour is not None:
@@ -426,6 +561,11 @@ class CameraUI:
     # ── events ────────────────────────────────────────────────────────────────
 
     def handle_event(self, event):
+        # ── Manual-adjust mode gets its own event path ────────────────────
+        if self.mode == MODE_ADJUST:
+            self._handle_adjust_event(event)
+            return
+
         if event.type == pygame.MOUSEMOTION:
             if BOT.collidepoint(*event.pos):
                 bx = event.pos[0] - BOT.left
@@ -450,20 +590,22 @@ class CameraUI:
         """Save button — only visible in DOC mode, left of Scan Again."""
         return pygame.Rect(BOT.width - 328, BOT.height - FOOT_H + 8, 158, FOOT_H - 16)
 
+    def _adjust_rect(self):
+        """Adjust edges button — doc mode, between Back and Save."""
+        return pygame.Rect(136, BOT.height - FOOT_H + 8, 148, FOOT_H - 16)
+
     def _save_document(self):
         """Open a save-file dialog and write the scanned image."""
         if self.doc_result is None:
             self.save_status = "Nothing to save"
             return
-        root = tk.Tk(); root.withdraw()
-        path = filedialog.asksaveasfilename(
+        path = utils.save_file_dialog(
             defaultextension=".png",
             filetypes=[("PNG image", "*.png"),
                        ("JPEG image", "*.jpg"),
                        ("All files",  "*.*")],
             initialfile="scanned_document.png",
             title="Save scanned document")
-        root.destroy()
         if not path:
             self.save_status = "Save cancelled"
             return
@@ -485,6 +627,8 @@ class CameraUI:
             self.hover = "exit"
         elif self.mode == MODE_DOC and self._save_rect().collidepoint(x, y):
             self.hover = "save"
+        elif self.mode == MODE_DOC and self._adjust_rect().collidepoint(x, y):
+            self.hover = "adjust"
         else:
             self.hover = None
 
@@ -519,6 +663,10 @@ class CameraUI:
             if self.mode == MODE_DOC and self._save_rect().collidepoint(x, y):
                 self._save_document()
                 return
+            # Adjust edges button (doc mode only)
+            if self.mode == MODE_DOC and self._adjust_rect().collidepoint(x, y):
+                self._enter_adjust_mode()
+                return
             # "Scan Again" area — right side of footer
             again = pygame.Rect(BOT.width - 160, BOT.height - FOOT_H + 8,
                                 148, FOOT_H - 16)
@@ -536,6 +684,14 @@ class CameraUI:
 
     def draw(self, surface):
         self._init_fonts()
+        if self.mode == MODE_ADJUST:
+            self._draw_adjust_top(surface)
+            bs = pygame.Surface((BOT.width, BOT.height))
+            bs.fill(DSI_BG)
+            self._draw_adjust_bot(bs)
+            surface.blit(bs, BOT.topleft)
+            pygame.draw.rect(surface, DSI_BLACK, BOT, 4)
+            return
         self._draw_top(surface)
         bs = pygame.Surface((BOT.width, BOT.height))
         bs.fill(DSI_BG)
@@ -752,9 +908,274 @@ class CameraUI:
                 surf.blit(st, st.get_rect(centerx=BOT.width // 2,
                                           bottom=y0 - 4))
 
+            # Adjust Edges button
+            adj = self._adjust_rect()
+            is_hov_adj = self.hover == "adjust"
+            adj_bg  = LAVENDER if is_hov_adj else (80, 70, 100)
+            adj_bdr = DSI_WHITE if is_hov_adj else LAVENDER_DK
+            pygame.draw.rect(surf, adj_bg,  adj, border_radius=8)
+            pygame.draw.rect(surf, adj_bdr, adj, 2, border_radius=8)
+            _txt(surf, self._fS, "Adjust", DSI_WHITE, adj.centerx, adj.centery)
+
         # Right action (Scan Again)
         if right_label:
             rx = pygame.Rect(BOT.width - 160, y0 + 8, 148, FOOT_H - 16)
             pygame.draw.rect(surf, (60, 60, 72), rx, border_radius=8)
             pygame.draw.rect(surf, DSI_GRAY,     rx, 2, border_radius=8)
             _txt(surf, self._fS, right_label, DSI_WHITE, rx.centerx, rx.centery)
+
+    # ── Manual edge adjustment mode ───────────────────────────────────────────
+
+    def _enter_adjust_mode(self):
+        """Switch to adjust mode. Initialise quad from the detected contour."""
+        if self.image_orig is None:
+            return
+        h, w = self.image_orig.shape[:2]
+        gray = cv2.cvtColor(self.image_orig, cv2.COLOR_RGB2GRAY)
+        contour = self._find_doc_contour(gray, h, w, img_rgb=self.image_orig)
+        if contour is not None:
+            pts = contour.reshape(4, 2).astype(np.float32)
+        else:
+            # Default: 10 % margin rectangle
+            mx, my = w * 0.1, h * 0.1
+            pts = np.array([[mx, my], [w - mx, my],
+                            [w - mx, h - my], [mx, h - my]], np.float32)
+        self._adj_quad = self._order_pts(pts)
+        self._adj_drag = -1
+        self.hover = None
+        self.mode  = MODE_ADJUST
+        self._adj_update_preview()
+
+    def _adj_update_preview(self):
+        """Warp current quad and store preview."""
+        if self._adj_quad is None or self.image_orig is None:
+            self._adj_preview = None
+            return
+        try:
+            quad_int = self._adj_quad.reshape(4, 1, 2).astype(np.int32)
+            self._adj_preview = self._warp_and_enhance(self.image_orig, quad_int)
+        except Exception:
+            self._adj_preview = None
+
+    def _adj_accept_rect(self):
+        """Glossy Accept button rect (relative to BOT)."""
+        bw, bh = 200, 48
+        return pygame.Rect((BOT.width - bw) // 2,
+                           BOT.height - FOOT_H - bh - 16, bw, bh)
+
+    def _adj_cancel_rect(self):
+        return pygame.Rect(16, BOT.height - FOOT_H + 8, 110, FOOT_H - 16)
+
+    # ── Coordinate mapping: full-res image <-> BOT display ────────────────────
+
+    def _adj_img_layout(self):
+        """Return (img_rect, scale) for the image in the bottom panel."""
+        if self.image_orig is None:
+            return pygame.Rect(0, 0, 1, 1), 1.0
+        ih, iw = self.image_orig.shape[:2]
+        pad = 12
+        avail_w = BOT.width - pad * 2
+        avail_h = BOT.height - FOOT_H - pad * 2 - 70  # room for button
+        sc = min(avail_w / iw, avail_h / ih, 1.0)
+        nw, nh = int(iw * sc), int(ih * sc)
+        x0 = (BOT.width - nw) // 2
+        y0 = pad + 4
+        return pygame.Rect(x0, y0, nw, nh), sc
+
+    def _adj_fullres_to_bot(self, pt):
+        """Convert full-res image point to BOT-surface coords."""
+        r, sc = self._adj_img_layout()
+        return (r.x + pt[0] * sc, r.y + pt[1] * sc)
+
+    def _adj_bot_to_fullres(self, bx, by):
+        """Convert BOT-surface coords to full-res image coords."""
+        r, sc = self._adj_img_layout()
+        return ((bx - r.x) / sc, (by - r.y) / sc)
+
+    def _handle_adjust_event(self, event):
+        CORNER_R = 18  # grab radius in BOT coords
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if not BOT.collidepoint(*event.pos):
+                return
+            bx = event.pos[0] - BOT.left
+            by = event.pos[1] - BOT.top
+
+            # Check Accept
+            if self._adj_accept_rect().collidepoint(bx, by):
+                self._adj_accept()
+                return
+            # Check Cancel
+            if self._adj_cancel_rect().collidepoint(bx, by):
+                self.mode = MODE_DOC
+                return
+
+            # Toggle model: click corner to select, click again to place
+            if self._adj_drag >= 0:
+                # A corner is already selected → place it here and deselect
+                if self.image_orig is not None:
+                    fx, fy = self._adj_bot_to_fullres(bx, by)
+                    h, w = self.image_orig.shape[:2]
+                    fx = np.clip(fx, 0, w - 1)
+                    fy = np.clip(fy, 0, h - 1)
+                    self._adj_quad[self._adj_drag] = [fx, fy]
+                self._adj_drag = -1
+                self._adj_update_preview()
+                return
+
+            # No corner selected → try to pick one
+            for i in range(4):
+                sx, sy = self._adj_fullres_to_bot(self._adj_quad[i])
+                if (bx - sx) ** 2 + (by - sy) ** 2 < CORNER_R ** 2:
+                    self._adj_drag = i
+                    return
+
+        elif event.type == pygame.MOUSEMOTION:
+            if self._adj_drag >= 0 and self.image_orig is not None:
+                bx = event.pos[0] - BOT.left
+                by = event.pos[1] - BOT.top
+                fx, fy = self._adj_bot_to_fullres(bx, by)
+                h, w = self.image_orig.shape[:2]
+                fx = np.clip(fx, 0, w - 1)
+                fy = np.clip(fy, 0, h - 1)
+                self._adj_quad[self._adj_drag] = [fx, fy]
+            # Hover tracking
+            if BOT.collidepoint(*event.pos):
+                bx = event.pos[0] - BOT.left
+                by = event.pos[1] - BOT.top
+                if self._adj_accept_rect().collidepoint(bx, by):
+                    self.hover = "accept"
+                elif self._adj_cancel_rect().collidepoint(bx, by):
+                    self.hover = "cancel"
+                else:
+                    self.hover = None
+
+    def _adj_accept(self):
+        """Accept the manually adjusted quad, warp, and go back to DOC."""
+        self._adj_update_preview()
+        if self._adj_preview is not None:
+            self.doc_result = self._adj_preview
+            self.doc_error  = ""
+            # Rebuild annotated display with the new quad
+            annotated = self.image_orig.copy()
+            quad_int = self._adj_quad.reshape(4, 1, 2).astype(np.int32)
+            cv2.drawContours(annotated, [quad_int], -1, (0, 220, 60), 3)
+            for pt in self._adj_quad:
+                cv2.circle(annotated, (int(pt[0]), int(pt[1])), 8, (0, 220, 60), -1)
+            self.image_disp = annotated
+        self.mode = MODE_DOC
+
+    # ── Adjust-mode drawing ───────────────────────────────────────────────────
+
+    def _draw_adjust_top(self, surface):
+        """Top screen: live warp preview of the adjusted document."""
+        ts = pygame.Surface((TOP.width, TOP.height))
+        ts.fill((20, 20, 28))
+
+        if self._adj_preview is not None:
+            ih, iw = self._adj_preview.shape[:2]
+            sc = min((TOP.width - 20) / iw, (TOP.height - 40) / ih, 1.0)
+            nw, nh = int(iw * sc), int(ih * sc)
+            disp = cv2.resize(self._adj_preview, (nw, nh))
+            surf = pygame.surfarray.make_surface(disp.swapaxes(0, 1))
+            ts.blit(surf, surf.get_rect(center=(TOP.width // 2,
+                                                TOP.height // 2)))
+        else:
+            _txt(ts, self._fS, "Drag corners to adjust",
+                 DSI_GRAY, TOP.width // 2, TOP.height // 2)
+
+        # Title badge
+        badge_w = 240
+        pygame.draw.rect(ts, (0, 0, 0), (TOP.width // 2 - badge_w // 2,
+                                          TOP.height - 32, badge_w, 24),
+                         border_radius=6)
+        _txt(ts, self._fS, "PREVIEW", DSI_TAB_ACT,
+             TOP.width // 2, TOP.height - 20)
+
+        surface.blit(ts, TOP.topleft)
+        pygame.draw.rect(surface, DSI_BLACK, TOP, 4)
+
+    def _draw_adjust_bot(self, surf):
+        """Bottom screen: image with draggable quad corners + Accept button."""
+        # Draw image
+        if self.image_orig is not None:
+            r, sc = self._adj_img_layout()
+            ih, iw = self.image_orig.shape[:2]
+            nw, nh = int(iw * sc), int(ih * sc)
+            disp = cv2.resize(self.image_orig, (nw, nh))
+            img_surf = pygame.surfarray.make_surface(disp.swapaxes(0, 1))
+            surf.blit(img_surf, (r.x, r.y))
+
+            # Draw quad overlay
+            if self._adj_quad is not None:
+                pts_scr = []
+                for pt in self._adj_quad:
+                    sx, sy = self._adj_fullres_to_bot(pt)
+                    pts_scr.append((int(sx), int(sy)))
+                # Semi-transparent fill
+                overlay = pygame.Surface((BOT.width, BOT.height), pygame.SRCALPHA)
+                pygame.draw.polygon(overlay, (65, 182, 178, 40), pts_scr)
+                pygame.draw.polygon(overlay, (65, 182, 178, 200), pts_scr, 3)
+                surf.blit(overlay, (0, 0))
+
+                # Draw lines between corners
+                for i in range(4):
+                    p1 = pts_scr[i]
+                    p2 = pts_scr[(i + 1) % 4]
+                    pygame.draw.line(surf, DSI_TAB_ACT, p1, p2, 3)
+
+                # Corner handles
+                for i, (sx, sy) in enumerate(pts_scr):
+                    is_dragging = (i == self._adj_drag)
+                    outer_r = 14 if is_dragging else 11
+                    inner_r = 8  if is_dragging else 6
+                    pygame.draw.circle(surf, DSI_WHITE, (sx, sy), outer_r)
+                    pygame.draw.circle(surf, DSI_TAB_ACT, (sx, sy), inner_r)
+                    if is_dragging:
+                        pygame.draw.circle(surf, DSI_WHITE, (sx, sy), 3)
+
+        # ── Footer bar ────────────────────────────────────────────────────
+        y0 = BOT.height - FOOT_H
+        pygame.draw.rect(surf, DSI_DARK, (0, y0, BOT.width, FOOT_H))
+        pygame.draw.line(surf, LAVENDER, (0, y0), (BOT.width, y0), 2)
+
+        # Cancel button (left)
+        cr = self._adj_cancel_rect()
+        is_hov_c = self.hover == "cancel"
+        c_bg  = LAVENDER_DK if is_hov_c else (60, 60, 72)
+        c_bdr = DSI_WHITE if is_hov_c else DSI_GRAY
+        pygame.draw.rect(surf, c_bg,  cr, border_radius=8)
+        pygame.draw.rect(surf, c_bdr, cr, 2, border_radius=8)
+        _txt(surf, self._fB, "Cancel", DSI_WHITE, cr.centerx, cr.centery)
+
+        # ── Glossy lavender "Accept" button ───────────────────────────────
+        ar = self._adj_accept_rect()
+        is_hov_a = self.hover == "accept"
+
+        # Base rounded rect
+        base_col = LAVENDER_LT if is_hov_a else LAVENDER
+        pygame.draw.rect(surf, base_col, ar, border_radius=14)
+
+        # Glossy highlight: lighter strip on top half
+        gloss_r = pygame.Rect(ar.x + 3, ar.y + 3,
+                              ar.width - 6, ar.height // 2 - 2)
+        gloss = pygame.Surface((gloss_r.width, gloss_r.height), pygame.SRCALPHA)
+        gloss.fill((255, 255, 255, 70 if is_hov_a else 50))
+        surf.blit(gloss, gloss_r.topleft)
+
+        # White outline
+        pygame.draw.rect(surf, DSI_WHITE, ar, 3, border_radius=14)
+
+        # Inner subtle shadow at bottom
+        shadow_r = pygame.Rect(ar.x + 4, ar.y + ar.height // 2,
+                               ar.width - 8, ar.height // 2 - 4)
+        shadow = pygame.Surface((shadow_r.width, shadow_r.height), pygame.SRCALPHA)
+        shadow.fill((0, 0, 0, 25))
+        surf.blit(shadow, shadow_r.topleft)
+
+        # Text
+        _txt(surf, self._fB, "Accept", DSI_WHITE, ar.centerx, ar.centery)
+
+        # Hint
+        _txt(surf, self._fS, "Drag corners to reframe",
+             DSI_GRAY, BOT.width // 2, y0 - 8)

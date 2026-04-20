@@ -26,3 +26,12 @@ Thumbs.db
 # Large model files (easyocr downloads to ~/.EasyOCR)
 *.pth
 *.pt
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fdb_latexmk
+*.fls
+*.synctex.gz

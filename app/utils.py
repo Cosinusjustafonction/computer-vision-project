@@ -1,7 +1,33 @@
+import tkinter as tk
+from tkinter import filedialog
+from pathlib import Path
+
+# Eagerly create hidden Tk root BEFORE SDL/Pygame touches the display.
+# On macOS, Tk and SDL both claim the Cocoa NSApplication; if SDL wins
+# first (via pygame.init()), Tk's TkpGetColor crashes with SIGABRT.
+_tk_root = tk.Tk()
+_tk_root.withdraw()
+
 import cv2
 import numpy as np
 import pygame
 import os
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def project_path(*parts):
+    return str(PROJECT_ROOT.joinpath(*parts))
+
+
+def open_file_dialog(**kwargs):
+    path = filedialog.askopenfilename(**kwargs)
+    return path
+
+def save_file_dialog(**kwargs):
+    path = filedialog.asksaveasfilename(**kwargs)
+    return path
 
 def load_image(path, size=None):
     if not os.path.exists(path):

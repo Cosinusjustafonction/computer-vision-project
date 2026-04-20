@@ -35,15 +35,18 @@ def load_apps(assets_dir="assets"):
     return apps
 
 
-def draw_home_scren(surface, apps, carousel_position):
+def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=None):
+
+    if top_rect is None:
+        top_rect = pygame.Rect(100, 0, 800, 450)
+    if bot_rect is None:
+        bot_rect = pygame.Rect(100, 500, 800, 500)
 
     # --- top screen placeholder ---
-    rect1 = pygame.Rect(100, 0, 800, 450)
-    pygame.draw.rect(surface, "white", rect1)
+    pygame.draw.rect(surface, "white", top_rect)
 
     # --- bottom screen background ---
-    rect2 = pygame.Rect(100, 500, 800, 500)
-    pygame.draw.rect(surface, (230, 230, 230), rect2)
+    pygame.draw.rect(surface, (230, 230, 230), bot_rect)
 
     if not apps:
         return
@@ -51,7 +54,7 @@ def draw_home_scren(surface, apps, carousel_position):
     selected_index = int(round(carousel_position)) % len(apps)
 
     # --- title / reading box ---
-    title_box = pygame.Rect(200, 560, 600, 70)
+    title_box = pygame.Rect(bot_rect.left + 100, bot_rect.top + 40, bot_rect.width - 200, 70)
     pygame.draw.rect(surface, "white", title_box, border_radius=10)
     pygame.draw.rect(surface, (60, 60, 60), title_box, 3, border_radius=10)
 
@@ -70,9 +73,10 @@ def draw_home_scren(surface, apps, carousel_position):
                       [(cx - 14, py - 1), (cx, py + 18), (cx + 14, py - 1)], 3)
 
     # --- icon carousel ---
-    viewport = pygame.Rect(100, CAROUSEL_Y - 30, 800, SEL_SIZE + START_PAD * 2 + START_LABEL_H + 30)
+    carousel_top = bot_rect.top + 250
+    viewport = pygame.Rect(bot_rect.left, carousel_top - 30, bot_rect.width, SEL_SIZE + START_PAD * 2 + START_LABEL_H + 30)
     center_x = viewport.centerx
-    icon_center_y = CAROUSEL_Y + ICON_SIZE // 2
+    icon_center_y = carousel_top + ICON_SIZE // 2
 
     old_clip = surface.get_clip()
     surface.set_clip(viewport)

@@ -2,16 +2,17 @@ import cv2
 import numpy as np 
 from pathlib import Path
 from imutils.perspective import four_point_transform
+
 WIDTH,HEIGHT = 800,600
 MAX_PREVIEW_WIDTH, MAX_PREVIEW_HEIGHT = 1000, 700
 
 
 def load_input_image(filename: str = "document.jpg"):
-    base_dir = Path(__file__).resolve().parent
+    base_dir = Path(__file__).resolve().parent.parent
     candidate_paths = [
         base_dir / filename,
-        base_dir / "testimage" / filename,
-        base_dir / "testimage" / "annie-spratt-mucCaCLFowY-unsplash.jpg",
+        base_dir / "sample_images" / filename,
+        base_dir / "sample_images" / "annie-spratt-mucCaCLFowY-unsplash.jpg",
     ]
 
     for path in candidate_paths:
@@ -60,10 +61,15 @@ def resize_for_preview(image, max_width=MAX_PREVIEW_WIDTH, max_height=MAX_PREVIE
         return cv2.resize(image, new_size, interpolation=cv2.INTER_AREA)
     return image
 
-picture, picture_path = load_input_image("document.jpg")
-print(f"Loaded image: {picture_path}")
-scanned = scan8detection(picture)
-preview = resize_for_preview(scanned)
-cv2.imshow("Scanned Document", preview)
-cv2.waitKey(0)
-cv2.destroyAllWindows()
+def main():
+    picture, picture_path = load_input_image("document.jpg")
+    print(f"Loaded image: {picture_path}")
+    scanned = scan8detection(picture)
+    preview = resize_for_preview(scanned)
+    cv2.imshow("Scanned Document", preview)
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    main()

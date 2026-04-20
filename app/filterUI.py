@@ -2,9 +2,7 @@ import pygame
 import numpy as np
 import cv2
 import os
-import tkinter as tk
-from tkinter import filedialog
-import utils
+from . import utils
 
 # ── Palette ─────────────────────────────────────────────────────────────────
 OR       = (255, 122,   0)   # Primary orange
@@ -168,8 +166,7 @@ class FilterScreen:
         return k
 
     def _load_default(self):
-        p = os.path.join(os.path.dirname(__file__), "testimage",
-                         "annie-spratt-mucCaCLFowY-unsplash.jpg")
+        p = utils.project_path("sample_images", "annie-spratt-mucCaCLFowY-unsplash.jpg")
         if os.path.exists(p):
             self._load_path(p)
 
@@ -184,10 +181,8 @@ class FilterScreen:
         self.effect_stack = []
 
     def _open_dialog(self):
-        root = tk.Tk(); root.withdraw()
-        p = filedialog.askopenfilename(
+        p = utils.open_file_dialog(
             filetypes=[("Images", "*.jpg *.jpeg *.png *.bmp")])
-        root.destroy()
         if p: self._load_path(p)
 
     def _apply_kernel(self):
@@ -222,18 +217,10 @@ class FilterScreen:
 
     def _fonts(self):
         if self._ready: return
-        fp = os.path.join(os.path.dirname(__file__), "dsi_shell",
-                          "assets", "fonts", "PressStart2P-Regular.ttf")
-        if os.path.exists(fp):
-            self._fT = pygame.font.Font(fp, 22)   # titles in banners
-            self._fB = pygame.font.Font(fp, 14)   # body labels
-            self._fS = pygame.font.Font(fp, 10)   # small
-            self._fI = pygame.font.Font(fp, 48)   # icon char
-        else:
-            self._fT = pygame.font.SysFont("courier", 26, bold=True)
-            self._fB = pygame.font.SysFont("courier", 18, bold=True)
-            self._fS = pygame.font.SysFont("courier", 13, bold=True)
-            self._fI = pygame.font.SysFont("courier", 52, bold=True)
+        self._fT = pygame.font.SysFont("courier", 26, bold=True)
+        self._fB = pygame.font.SysFont("courier", 18, bold=True)
+        self._fS = pygame.font.SysFont("courier", 13, bold=True)
+        self._fI = pygame.font.SysFont("courier", 52, bold=True)
         self._ready = True
 
     # ── events ───────────────────────────────────────────────────────────────
