@@ -14,13 +14,13 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\rhead{Ilyass El Mesbahi -- Windmakers}
+\rhead{ilyass el mesbahi -- Windmakers}
 \lhead{License Plate Deblurring}
 \rfoot{\thepage}
 
 \title{\textbf{License Plate Deblurring via Wiener Filtering}\\[4pt]
 \large Computer Vision Project Report}
-\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\author{ilyass el mesbahi \\ \textit{Windmakers}}
 \date{\today}
 
 \begin{document}
@@ -29,7 +29,7 @@
 
 \section{Introduction}
 
-Motion blur frequently renders license plates unreadable when vehicles travel at high speed. This project implements a frequency-domain deconvolution pipeline that estimates the blur kernel (Point Spread Function) and applies Wiener filtering to recover a sharp image. Quality is evaluated using PSNR and SSIM on a synthetic dataset, and an optional CNN estimator is compared against the classical spectral method.
+This report details the deblurring approach explored in LicensePlateDeblurring.ipynb. Motion blur frequently renders license plates unreadable when vehicles travel at high speed. This project implements a frequency-domain deconvolution pipeline that estimates the blur kernel (Point Spread Function) and applies Wiener filtering to recover a sharp image. Quality is evaluated using PSNR and SSIM on a synthetic dataset, and an optional CNN estimator is compared against the classical spectral method.
 
 \section{Background -- Wiener Filter}
 
