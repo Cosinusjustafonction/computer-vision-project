@@ -34,9 +34,9 @@ def _get_ocr_reader():
     return _ocr_reader
 
 # ── DSi palette (matches cameraUI) ────────────────────────────────────────────
-DSI_BG       = (210, 210, 215)
+DSI_BG       = (240, 240, 240)
 DSI_DARK     = ( 30,  30,  38)
-DSI_TAB_ACT  = ( 65, 182, 178)
+DSI_TAB_ACT  = (255, 255, 255)
 DSI_TAB_IN   = ( 80,  80,  90)
 DSI_BTN_BG   = (255, 255, 255)
 DSI_BTN_BDR  = (150, 150, 160)
@@ -109,7 +109,7 @@ def _wiener_channel(channel, psf, K):
     return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
 
 
-def _tv_denoise(channel, weight=0.08):
+def _tv_denoise(channel, weight=0.05):
     """Total Variation denoising — removes ringing artifacts from Wiener."""
     return denoise_tv_chambolle(
         channel.astype(np.float64), weight=weight
@@ -144,7 +144,7 @@ def _best_K_wiener(channel, psf, candidates=(3e-2, 5e-2, 0.08, 0.1, 0.15, 0.2)):
     best_q = -1.0
     for K in candidates:
         out = _wiener_channel(channel, psf, K)
-        out = _tv_denoise(out, weight=0.10)
+        out = _tv_denoise(out, weight=0.05)
         q   = _quality_score(out, channel)
         if q > best_q:
             best_q = q
@@ -155,13 +155,13 @@ def _best_K_wiener(channel, psf, candidates=(3e-2, 5e-2, 0.08, 0.1, 0.15, 0.2)):
 def _enhance_simple(channel_f32):
     """Simple enhancement fallback: CLAHE + mild unsharp."""
     u8 = (np.clip(channel_f32, 0, 1) * 255).astype(np.uint8)
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
     enhanced = clahe.apply(u8).astype(np.float32) / 255.0
     blurred = cv2.GaussianBlur(enhanced, (3, 3), 0)
     return np.clip(enhanced + 0.5 * (enhanced - blurred), 0, 1)
 
 
-def _unsharp(channel_f32, strength=1.2, ksize=3):
+def _unsharp(channel_f32, strength=1.2, ksize=5):
     """Unsharp-mask to enhance fine details post-deconvolution."""
     blurred = cv2.GaussianBlur(channel_f32, (ksize, ksize), 0)
     return np.clip(channel_f32 + strength * (channel_f32 - blurred), 0, 1)
@@ -215,11 +215,11 @@ def _estimate_psf_auto(gray):
     best_L   = 11
     best_q   = -1.0
     # Coarse search (capped at 25)
-    for L in range(5, 26, 4):
+    for L in range(5, 20, 5):
         psf = _make_motion_psf(L, angle)
         K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1, 0.15))
         out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
+        out = _tv_denoise(out, weight=0.05)
         q   = _quality_score(out, gray)
         if q > best_q:
             best_q = q
@@ -229,7 +229,7 @@ def _estimate_psf_auto(gray):
         psf = _make_motion_psf(L, angle)
         K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1))
         out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
+        out = _tv_denoise(out, weight=0.05)
         q   = _quality_score(out, gray)
         if q > best_q:
             best_q = q
@@ -246,7 +246,7 @@ def _detect_plate_bbox(img_u8_gray):
     h, w = img_u8_gray.shape
 
     # 1. Enhance contrast
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
     eq    = clahe.apply(img_u8_gray)
 
     # 2. Bilateral + Canny
@@ -504,7 +504,7 @@ class LicenseUI:
 
             # Wiener + TV pipeline
             Y_rest = _wiener_channel(Y, psf, K)
-            Y_rest = _tv_denoise(Y_rest, weight=0.10)
+            Y_rest = _tv_denoise(Y_rest, weight=0.05)
 
             # SSIM-guided blending: prevent catastrophic artifacts
             ssim_val = _ssim(Y_rest, Y, data_range=1.0)
@@ -516,9 +516,9 @@ class LicenseUI:
                 # Partial — blend restored with original
                 alpha  = (ssim_val - 0.45) / 0.30   # 0 at 0.45, 1 at 0.75
                 Y_rest = alpha * Y_rest + (1.0 - alpha) * Y
-                Y_rest = _unsharp(Y_rest.astype(np.float32), strength=0.4)
+                Y_rest = _unsharp(Y_rest.astype(np.float32), strength=1.5)
             else:
-                Y_rest = _unsharp(Y_rest, strength=0.3)
+                Y_rest = _unsharp(Y_rest, strength=1.2)
 
             ycrcb[:, :, 0] = np.clip(Y_rest * 255.0, 0, 255)
             restored_rgb = cv2.cvtColor(ycrcb.astype(np.uint8), cv2.COLOR_YCrCb2RGB)
@@ -530,7 +530,7 @@ class LicenseUI:
                 K      = best_K
                 self._sl_K.value = K
             out = _wiener_channel(ch, psf, K)
-            out = _tv_denoise(out, weight=0.10)
+            out = _tv_denoise(out, weight=0.05)
 
             # SSIM-guided blending
             ssim_val = _ssim(out, ch, data_range=1.0)
@@ -540,9 +540,9 @@ class LicenseUI:
             elif ssim_val < 0.75:
                 alpha = (ssim_val - 0.45) / 0.30
                 out   = alpha * out + (1.0 - alpha) * ch
-                out   = _unsharp(out.astype(np.float32), strength=0.4)
+                out   = _unsharp(out.astype(np.float32), strength=1.5)
             else:
-                out = _unsharp(out, strength=0.3)
+                out = _unsharp(out, strength=1.2)
             self.restored = out
 
         self.status = f"Done  L={L} θ={ang:.0f}°  K={K:.1e}  SSIM={ssim_val:.2f}"

@@ -50,6 +50,10 @@ notebooks/        # notebook prototypes and experiments
 reports/          # LaTeX reports and compiled PDFs
 ```
 
+## Nintendo DSi Simulator Scope
+
+The desktop application (`mainpage.py`) simulates the dual-screen interface of a Nintendo DSi. The top screen acts as a display or preview area, while the bottom screen provides touch-style controls and a horizontally scrolling carousel to launch various computer vision applications, creating a cohesive, retro-console experience.
+
 ## Notes
 
 - EasyOCR downloads its model files on first use into `~/.EasyOCR/`.

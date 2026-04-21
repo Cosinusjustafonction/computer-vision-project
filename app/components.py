@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -46,7 +45,7 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     pygame.draw.rect(surface, "white", top_rect)
 
     # --- bottom screen background ---
-    pygame.draw.rect(surface, (230, 230, 230), bot_rect)
+    pygame.draw.rect(surface, (245, 245, 250), bot_rect)
 
     if not apps:
         return
@@ -106,12 +105,12 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
         sel_box.width + START_PAD * 2,
         sel_box.height + START_PAD * 2 + START_LABEL_H,
     )
-    pygame.draw.rect(surface, (255, 20, 147), frame, border_radius=14)
-    pygame.draw.rect(surface, (200, 0, 100), frame, 4, border_radius=14)
+    pygame.draw.rect(surface, (0, 191, 255), frame, border_radius=14)
+    pygame.draw.rect(surface, (0, 150, 200), frame, 4, border_radius=14)
 
     # inner white icon box
     pygame.draw.rect(surface, "white", sel_box, border_radius=10)
-    pygame.draw.rect(surface, (255, 20, 147), sel_box, 4, border_radius=10)
+    pygame.draw.rect(surface, (0, 191, 255), sel_box, 4, border_radius=10)
 
     sel_app = apps[selected_index]
     sel_img_rect = sel_app["icon_big"].get_rect(center=sel_box.center)
