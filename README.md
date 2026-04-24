@@ -7,6 +7,8 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 
 ## Included modules
 
+This project encapsulates a unified retro console UI, acting as a functional Nintendo DSi XL simulator. Within this desktop interface, four powerful computer vision applications are housed as interactive apps, navigated via a carousel menu:
+
 - **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
 - **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.

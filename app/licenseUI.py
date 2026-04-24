@@ -204,38 +204,44 @@ def _estimate_angle_fft(gray):
     return float((best_perp + 90) % 180)
 
 
-def _estimate_psf_auto(gray):
+def _estimate_psf_auto(gray, min_len=3, max_len=60):
     """
-    Estimate blur length and angle by grid-searching over candidate lengths.
-    Uses Wiener + TV denoising with SSIM-based quality scoring.
-    Max length capped at 25 px to avoid catastrophic over-estimation.
+    Estimate blur length and angle using Fourier log-magnitude spectrum
+    fringe spacing to find L, and Radon variance projection for angle.
     """
-    angle = _estimate_angle_fft(gray)
+    angle_deg = _estimate_angle_fft(gray)
 
-    best_L   = 11
-    best_q   = -1.0
-    # Coarse search (capped at 25)
-    for L in range(5, 26, 4):
-        psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1, 0.15))
-        out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
-        q   = _quality_score(out, gray)
-        if q > best_q:
-            best_q = q
-            best_L = L
-    # Fine search around best
-    for L in range(max(3, best_L - 3), min(26, best_L + 4)):
-        psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1))
-        out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
-        q   = _quality_score(out, gray)
-        if q > best_q:
-            best_q = q
-            best_L = L
+    F    = np.fft.fftshift(np.fft.fft2(gray.astype(np.float64)))
+    spec = np.log1p(np.abs(F))
+    m    = spec.max()
+    spectrum = (spec / m).astype(np.float32) if m > 0 else spec.astype(np.float32)
 
-    return best_L, angle
+    h, w   = spectrum.shape
+    center = (w // 2, h // 2)
+    M      = cv2.getRotationMatrix2D(center, angle_deg, 1.0)
+    rot    = cv2.warpAffine(spectrum, M, (w, h), flags=cv2.INTER_LINEAR)
+
+    # Sum a narrow band of rows near centre
+    band  = rot[center[1]-3 : center[1]+4, :]
+    row   = band.mean(axis=0).astype(np.float64)
+
+    # Power (square the magnitude)
+    power = row ** 2
+
+    # Normalise and find first local minimum after DC peak (within right half)
+    half  = power[w//2:]
+    # Find index of first significant dip below mean
+    threshold = half.mean() * 0.5
+    dips = np.where(half < threshold)[0]
+
+    best_L = 15 # fallback
+    if len(dips) > 0:
+        fringe_idx = dips[0]
+        if fringe_idx > 0:
+            L = int(round(w / (2 * fringe_idx)))
+            best_L = int(np.clip(L, min_len, max_len))
+
+    return best_L, angle_deg
 
 
 def _detect_plate_bbox(img_u8_gray):
