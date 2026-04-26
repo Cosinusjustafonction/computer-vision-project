@@ -1,16 +1,20 @@
-# Computer Vision Project
+# Computer Vision Project - Nintendo DSi XL Simulator
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course. It provides a unique interactive hardware shell simulation, mimicking the UI, sounds, and visual presentation of a Nintendo DSi XL console.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Project Scope and Features
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+This project provides a comprehensive computer vision platform hosted within a nostalgic Nintendo DSi simulator. The UI presents dual screens (top and bottom), a horizontally scrolling carousel, and bouncing icon effects, mimicking the classic DSi home menu. The user interacts through keyboard events, controlling different apps that demonstrate core computer vision concepts.
+
+## Included Modules (CV Apps)
+
+- **Barcode / QR Scanner**: Image-based decoding with multiple preprocessing passes (greyscale conversion, CLAHE histogram equalisation, Gaussian blur, Sobel operators) and OpenCV fallback logic.
+- **Document Scanner**: Document detection using Canny edge detection, perspective correction via contour matching, manual corner adjustment, and scan enhancement.
+- **Filters (Instagram-style)**: Custom kernel editing for convolutions, preset filters (Sepia, Warm, Cool, Outline), and stacked visual effects simulating retro and modern styles.
+- **License Plate Deblurring**: Motion PSF estimation (angle and length via frequency domain analysis), Wiener restoration for deconvolution, Total Variation (TV) denoising, and OCR integration (using `easyocr`). Includes optimizations tailored for heavily blurred license plates (up to 60px blur length).
 
 ## Run
 

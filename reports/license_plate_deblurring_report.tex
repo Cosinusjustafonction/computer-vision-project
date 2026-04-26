@@ -1,3 +1,5 @@
+% Mathematically accurate report generated for Computer Vision Course
+
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{amsmath,amssymb}
@@ -29,7 +31,7 @@
 
 \section{Introduction}
 
-Motion blur frequently renders license plates unreadable when vehicles travel at high speed. This project implements a frequency-domain deconvolution pipeline that estimates the blur kernel (Point Spread Function) and applies Wiener filtering to recover a sharp image. Quality is evaluated using PSNR and SSIM on a synthetic dataset, and an optional CNN estimator is compared against the classical spectral method.
+This report details the algorithms and mathematical strategies developed in the \texttt{LicensePlateDeblurring.ipynb} Jupyter Notebook. Motion blur frequently renders license plates unreadable when vehicles travel at high speed. The notebook implements a frequency-domain deconvolution pipeline that estimates the blur kernel (Point Spread Function) and applies Wiener filtering to recover a sharp image. Quality is evaluated using PSNR and SSIM on a synthetic dataset, and an optional CNN estimator is compared against the classical spectral method.
 
 \section{Background -- Wiener Filter}
 
