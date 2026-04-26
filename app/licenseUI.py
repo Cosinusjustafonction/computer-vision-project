@@ -138,7 +138,7 @@ def _quality_score(restored, original):
     return ssim_val * (1.0 + gain)
 
 
-def _best_K_wiener(channel, psf, candidates=(3e-2, 5e-2, 0.08, 0.1, 0.15, 0.2)):
+def _best_K_wiener(channel, psf, candidates=(1e-3, 5e-3, 1e-2, 3e-2, 5e-2, 0.1, 0.15)):
     """Try K values, pick the one with best SSIM-based quality after TV denoising."""
     best_K = candidates[len(candidates) // 2]
     best_q = -1.0
@@ -158,7 +158,8 @@ def _enhance_simple(channel_f32):
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     enhanced = clahe.apply(u8).astype(np.float32) / 255.0
     blurred = cv2.GaussianBlur(enhanced, (3, 3), 0)
-    return np.clip(enhanced + 0.5 * (enhanced - blurred), 0, 1)
+    # increased sharpening strength from 0.5 to 1.5
+    return np.clip(enhanced + 1.5 * (enhanced - blurred), 0, 1)
 
 
 def _unsharp(channel_f32, strength=1.2, ksize=3):
@@ -208,16 +209,16 @@ def _estimate_psf_auto(gray):
     """
     Estimate blur length and angle by grid-searching over candidate lengths.
     Uses Wiener + TV denoising with SSIM-based quality scoring.
-    Max length capped at 25 px to avoid catastrophic over-estimation.
+    Max length capped at 60 px to accommodate heavy motion blur.
     """
     angle = _estimate_angle_fft(gray)
 
     best_L   = 11
     best_q   = -1.0
-    # Coarse search (capped at 25)
-    for L in range(5, 26, 4):
+    # Coarse search (capped at 60)
+    for L in range(5, 61, 4):
         psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1, 0.15))
+        K   = _best_K_wiener(gray, psf, candidates=(1e-3, 5e-3, 1e-2, 3e-2, 5e-2, 0.1, 0.15))
         out = _wiener_channel(gray, psf, K)
         out = _tv_denoise(out, weight=0.10)
         q   = _quality_score(out, gray)
@@ -225,9 +226,9 @@ def _estimate_psf_auto(gray):
             best_q = q
             best_L = L
     # Fine search around best
-    for L in range(max(3, best_L - 3), min(26, best_L + 4)):
+    for L in range(max(3, best_L - 3), min(61, best_L + 4)):
         psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1))
+        K   = _best_K_wiener(gray, psf, candidates=(1e-3, 5e-3, 1e-2, 3e-2, 5e-2, 0.1, 0.15))
         out = _wiener_channel(gray, psf, K)
         out = _tv_denoise(out, weight=0.10)
         q   = _quality_score(out, gray)
