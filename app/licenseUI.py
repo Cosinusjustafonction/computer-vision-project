@@ -102,11 +102,20 @@ def _psf_to_otf(psf, shape):
 
 def _wiener_channel(channel, psf, K):
     psf_n = psf / psf.sum()
-    H     = _psf_to_otf(psf_n, channel.shape)
-    Y     = np.fft.fft2(channel.astype(np.float64))
+
+    h, w = channel.shape
+    pad_h, pad_w = h // 2, w // 2
+    padded_channel = np.pad(channel, ((pad_h, pad_h), (pad_w, pad_w)), mode='reflect')
+
+    H     = _psf_to_otf(psf_n, padded_channel.shape)
+    Y     = np.fft.fft2(padded_channel.astype(np.float64))
     H_c   = np.conj(H)
     W     = H_c / (np.abs(H) ** 2 + K)
-    return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
+
+    restored_padded = np.real(np.fft.ifft2(W * Y))
+    restored = restored_padded[pad_h:pad_h+h, pad_w:pad_w+w]
+
+    return np.clip(restored, 0, 1).astype(np.float32)
 
 
 def _tv_denoise(channel, weight=0.08):

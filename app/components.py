@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -42,16 +41,35 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     if bot_rect is None:
         bot_rect = pygame.Rect(100, 500, 800, 500)
 
-    # --- top screen placeholder ---
-    pygame.draw.rect(surface, "white", top_rect)
-
-    # --- bottom screen background ---
-    pygame.draw.rect(surface, (230, 230, 230), bot_rect)
-
     if not apps:
+        pygame.draw.rect(surface, "white", top_rect)
+        pygame.draw.rect(surface, (230, 230, 230), bot_rect)
         return
 
     selected_index = int(round(carousel_position)) % len(apps)
+    sel_app = apps[selected_index]
+
+    # --- top screen ---
+    # draw background
+    pygame.draw.rect(surface, (240, 240, 245), top_rect)
+
+    # draw title box
+    top_title_box = pygame.Rect(top_rect.left + 50, top_rect.top + 30, top_rect.width - 100, 50)
+    pygame.draw.rect(surface, (220, 220, 225), top_title_box, border_radius=8)
+    pygame.draw.rect(surface, (150, 150, 150), top_title_box, 2, border_radius=8)
+
+    title_font = pygame.font.SysFont("arial", 28, bold=True)
+    title_text = title_font.render(sel_app["name"], True, (50, 50, 50))
+    title_text_rect = title_text.get_rect(center=top_title_box.center)
+    surface.blit(title_text, title_text_rect)
+
+    # draw animated big icon
+    bounce = math.sin(pygame.time.get_ticks() / 200.0) * 10
+    big_icon_rect = sel_app["icon_big"].get_rect(center=(top_rect.centerx, top_rect.centery + 20 + bounce))
+    surface.blit(sel_app["icon_big"], big_icon_rect)
+
+    # --- bottom screen background ---
+    pygame.draw.rect(surface, (230, 230, 230), bot_rect)
 
     # --- title / reading box ---
     title_box = pygame.Rect(bot_rect.left + 100, bot_rect.top + 40, bot_rect.width - 200, 70)

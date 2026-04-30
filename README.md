@@ -1,16 +1,20 @@
-# Computer Vision Project
+# Nintendo DSi Simulator: Computer Vision Suite
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course. It provides a unique Nintendo DSi-like interface to access multiple computer vision applications.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Scope of the DSi Simulator and Computer Vision Apps
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+The project simulates the dual-screen interface of the Nintendo DSi, presenting users with a horizontal scrolling carousel of computer vision "applications". The UI framework separates rendering, event-handling, and mathematical processing to keep the application responsive.
+
+The applications included in the suite are:
+
+- **Barcode / QR Scanner**: Image-based decoding using a combination of custom gradient analysis/morphological region proposal and robust library decoders (pyzbar/OpenCV) for payload extraction.
+- **Document Scanner**: A full pipeline for document digitization. It uses Canny edge detection and contour approximation to locate a document, then applies a perspective homography to provide a flat, top-down scan.
+- **Filters**: An interactive tool mimicking Instagram-style photo effects. It applies a combination of linear convolutions (blur, edge, sharpen), non-linear spatial filters (bilateral), and color-space mathematical transformations (sepia matrix).
+- **License Plate Deblurring**: A tool to restore motion-blurred license plates. It estimates the Point Spread Function (PSF) directly from the frequency domain via Fourier Transform log-magnitude spectra, and deconvolves the image using a Wiener filter to recover readable text for OCR.
 
 ## Run
 
@@ -26,12 +30,6 @@ Launch the desktop app:
 python mainpage.py
 ```
 
-Run the standalone document scan demo:
-
-```bash
-python scripts/document_scanner.py
-```
-
 Controls in the desktop app:
 
 - `Left` / `Right` to move in the home carousel
@@ -41,27 +39,11 @@ Controls in the desktop app:
 ## Structure
 
 ```text
-mainpage.py       # desktop entry point
-app/              # application modules and shared helpers
+mainpage.py       # desktop entry point (DSi simulator core)
+app/              # application modules (CV algorithms and UI screens)
 assets/           # icons used by the carousel
 sample_images/    # local test images used by the app and scripts
 scripts/          # standalone experiment scripts
-notebooks/        # notebook prototypes and experiments
-reports/          # LaTeX reports and compiled PDFs
-```
-
-## Notes
-
-- EasyOCR downloads its model files on first use into `~/.EasyOCR/`.
-- `pyzbar` requires `zbar` on the host system. On macOS: `brew install zbar`.
-- The deblurring module includes conservative fallback logic for difficult real-world images to avoid unstable restorations.
-
-## Reports
-
-Compiled PDFs are stored in `reports/`. To rebuild the main report:
-
-```bash
-cd reports
-pdflatex full_project_report.tex
-pdflatex full_project_report.tex
+notebooks/        # Jupyter notebook prototypes and math explanations
+reports/          # LaTeX mathematical reports explaining algorithms
 ```
