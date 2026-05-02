@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -43,10 +42,10 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
         bot_rect = pygame.Rect(100, 500, 800, 500)
 
     # --- top screen placeholder ---
-    pygame.draw.rect(surface, "white", top_rect)
+    pygame.draw.rect(surface, (15, 15, 25), top_rect)
 
     # --- bottom screen background ---
-    pygame.draw.rect(surface, (230, 230, 230), bot_rect)
+    pygame.draw.rect(surface, (210, 210, 215), bot_rect)
 
     if not apps:
         return
@@ -55,8 +54,8 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
 
     # --- title / reading box ---
     title_box = pygame.Rect(bot_rect.left + 100, bot_rect.top + 40, bot_rect.width - 200, 70)
-    pygame.draw.rect(surface, "white", title_box, border_radius=10)
-    pygame.draw.rect(surface, (60, 60, 60), title_box, 3, border_radius=10)
+    pygame.draw.rect(surface, (255, 255, 255), title_box, border_radius=10)
+    pygame.draw.rect(surface, (150, 150, 160), title_box, 3, border_radius=10)
 
     app_title = apps[selected_index]["name"]
     title_font = pygame.font.SysFont("arial", 36)

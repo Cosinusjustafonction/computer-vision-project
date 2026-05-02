@@ -5,8 +5,11 @@ from pathlib import Path
 # Eagerly create hidden Tk root BEFORE SDL/Pygame touches the display.
 # On macOS, Tk and SDL both claim the Cocoa NSApplication; if SDL wins
 # first (via pygame.init()), Tk's TkpGetColor crashes with SIGABRT.
-_tk_root = tk.Tk()
-_tk_root.withdraw()
+try:
+    _tk_root = tk.Tk()
+    _tk_root.withdraw()
+except tk.TclError:
+    _tk_root = None
 
 import cv2
 import numpy as np
