@@ -91,22 +91,35 @@ def _psf_to_otf(psf, shape):
     h, w = shape
     ph, pw = psf.shape
     padded = np.zeros((h, w), dtype=np.float64)
-    r_off, c_off = -(ph // 2), -(pw // 2)
-    for r in range(ph):
-        for c in range(pw):
-            pr = (r + r_off) % h
-            pc = (c + c_off) % w
-            padded[pr, pc] += psf[r, c]
-    return np.fft.fft2(padded)
+    # Pad the PSF using constant zero-padding. (The image data is padded using reflect mode in _wiener_channel)
+    psf_padded = np.pad(psf, (((h - ph) // 2, (h - ph) - (h - ph) // 2),
+                              ((w - pw) // 2, (w - pw) - (w - pw) // 2)),
+                        mode='constant')
+    psf_shifted = np.fft.ifftshift(psf_padded)
+    return np.fft.fft2(psf_shifted)
 
 
 def _wiener_channel(channel, psf, K):
     psf_n = psf / psf.sum()
-    H     = _psf_to_otf(psf_n, channel.shape)
-    Y     = np.fft.fft2(channel.astype(np.float64))
-    H_c   = np.conj(H)
-    W     = H_c / (np.abs(H) ** 2 + K)
-    return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
+
+    # Apply symmetric padding before FFT to prevent boundary ringing
+    pad_h, pad_w = channel.shape[0] // 2, channel.shape[1] // 2
+    channel_padded = np.pad(channel.astype(np.float64),
+                            ((pad_h, pad_h), (pad_w, pad_w)),
+                            mode='reflect')
+
+    # Compute OTF for the padded shape
+    H_padded = _psf_to_otf(psf_n, channel_padded.shape)
+
+    Y     = np.fft.fft2(channel_padded)
+    H_c   = np.conj(H_padded)
+    W     = H_c / (np.abs(H_padded) ** 2 + K)
+
+    restored_padded = np.real(np.fft.ifft2(W * Y))
+
+    # Crop back to original shape
+    restored = restored_padded[pad_h:-pad_h, pad_w:-pad_w]
+    return np.clip(restored, 0, 1).astype(np.float32)
 
 
 def _tv_denoise(channel, weight=0.08):
