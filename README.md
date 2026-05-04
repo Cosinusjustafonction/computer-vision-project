@@ -12,6 +12,10 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
 - **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
 
+## Scope of the DSi Simulator
+
+The project recreates the distinctive dual-screen interface and event-driven interaction model of a Nintendo DSi XL. The top screen acts as an output/display module for visuals, results, and active previews, while the bottom (touch) screen holds the control interface, interactive sliders, buttons, and a horizontal-scrolling application carousel. This setup strictly isolates UI rendering (via Pygame) from core image-processing and math logic (via NumPy and OpenCV), maintaining a clean, modular architecture across various computer vision applications.
+
 ## Run
 
 Install the main dependencies:
