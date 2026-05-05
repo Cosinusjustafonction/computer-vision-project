@@ -12,6 +12,8 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
 - **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
 
+The application UI mimics a Nintendo DSi dual-screen interface consisting of a top screen for app titles/icons and a bottom screen with a horizontal scrolling application carousel.
+
 ## Run
 
 Install the main dependencies:
