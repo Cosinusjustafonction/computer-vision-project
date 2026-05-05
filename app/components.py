@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -43,38 +42,60 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
         bot_rect = pygame.Rect(100, 500, 800, 500)
 
     # --- top screen placeholder ---
-    pygame.draw.rect(surface, "white", top_rect)
+    pygame.draw.rect(surface, (210, 210, 215), top_rect)
+
+    if apps:
+        selected_index = int(round(carousel_position)) % len(apps)
+        sel_app = apps[selected_index]
+        top_center = top_rect.center
+
+        # Draw a placeholder layout resembling DSi top screen app details
+        title_font_top = pygame.font.SysFont("arial", 48, bold=True)
+        title_text_top = title_font_top.render(sel_app["name"], True, (30, 30, 38))
+        surface.blit(title_text_top, title_text_top.get_rect(center=(top_center[0], top_rect.top + 80)))
+
+        # Display the big icon in the center of top screen
+        big_img_rect = sel_app["icon_big"].get_rect(center=(top_center[0], top_center[1] + 20))
+        # Draw subtle background behind the icon
+        pygame.draw.rect(surface, (240, 240, 245), big_img_rect.inflate(40, 40), border_radius=15)
+        pygame.draw.rect(surface, (180, 180, 190), big_img_rect.inflate(40, 40), 2, border_radius=15)
+        surface.blit(sel_app["icon_big"], big_img_rect)
 
     # --- bottom screen background ---
-    pygame.draw.rect(surface, (230, 230, 230), bot_rect)
+    pygame.draw.rect(surface, (240, 240, 245), bot_rect)
+
+    # Draw a grid pattern to mimic DSi empty slots
+    grid_size = 45
+    for x in range(bot_rect.left, bot_rect.right, grid_size):
+        pygame.draw.line(surface, (220, 220, 225), (x, bot_rect.top), (x, bot_rect.bottom))
+    for y in range(bot_rect.top, bot_rect.bottom, grid_size):
+        pygame.draw.line(surface, (220, 220, 225), (bot_rect.left, y), (bot_rect.right, y))
 
     if not apps:
         return
 
-    selected_index = int(round(carousel_position)) % len(apps)
-
     # --- title / reading box ---
-    title_box = pygame.Rect(bot_rect.left + 100, bot_rect.top + 40, bot_rect.width - 200, 70)
-    pygame.draw.rect(surface, "white", title_box, border_radius=10)
-    pygame.draw.rect(surface, (60, 60, 60), title_box, 3, border_radius=10)
+    title_box = pygame.Rect(bot_rect.left + 150, bot_rect.top + 40, bot_rect.width - 300, 60)
+    pygame.draw.rect(surface, (255, 255, 255), title_box, border_radius=15)
+    pygame.draw.rect(surface, (150, 150, 160), title_box, 3, border_radius=15)
 
     app_title = apps[selected_index]["name"]
-    title_font = pygame.font.SysFont("arial", 36)
-    title_text = title_font.render(app_title, True, "black")
+    title_font = pygame.font.SysFont("arial", 28, bold=True)
+    title_text = title_font.render(app_title, True, (30, 30, 38))
     title_text_rect = title_text.get_rect(center=title_box.center)
     surface.blit(title_text, title_text_rect)
 
     # --- triangle pointer ---
     cx = title_box.centerx
     py = title_box.bottom
-    pygame.draw.polygon(surface, "white",
-                        [(cx - 14, py - 1), (cx + 14, py - 1), (cx, py + 18)])
-    pygame.draw.lines(surface, (60, 60, 60), False,
-                      [(cx - 14, py - 1), (cx, py + 18), (cx + 14, py - 1)], 3)
+    pygame.draw.polygon(surface, (255, 255, 255),
+                        [(cx - 16, py - 2), (cx + 16, py - 2), (cx, py + 18)])
+    pygame.draw.lines(surface, (150, 150, 160), False,
+                      [(cx - 16, py - 2), (cx, py + 18), (cx + 16, py - 2)], 3)
 
     # --- icon carousel ---
-    carousel_top = bot_rect.top + 250
-    viewport = pygame.Rect(bot_rect.left, carousel_top - 30, bot_rect.width, SEL_SIZE + START_PAD * 2 + START_LABEL_H + 30)
+    carousel_top = bot_rect.top + 220
+    viewport = pygame.Rect(bot_rect.left, bot_rect.top + 130, bot_rect.width, bot_rect.height - 130)
     center_x = viewport.centerx
     icon_center_y = carousel_top + ICON_SIZE // 2
 
@@ -89,8 +110,14 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
         x = center_x + (i - carousel_position) * STEP
         box = pygame.Rect(0, 0, ICON_SIZE, ICON_SIZE)
         box.center = (round(x), icon_center_y)
-        pygame.draw.rect(surface, "white", box, border_radius=10)
-        pygame.draw.rect(surface, (80, 80, 80), box, 2, border_radius=10)
+
+        # Shadow
+        shadow_box = box.copy()
+        shadow_box.y += 4
+        pygame.draw.rect(surface, (200, 200, 205), shadow_box, border_radius=12)
+
+        pygame.draw.rect(surface, (255, 255, 255), box, border_radius=12)
+        pygame.draw.rect(surface, (180, 180, 190), box, 2, border_radius=12)
         img_rect = app["icon_small"].get_rect(center=box.center)
         surface.blit(app["icon_small"], img_rect)
 
@@ -99,27 +126,28 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     sel_box = pygame.Rect(0, 0, SEL_SIZE, SEL_SIZE)
     sel_box.center = (round(sel_x), icon_center_y)
 
-    # START frame (pink surround)
+    # START frame (DSi cyan/teal glow style)
     frame = pygame.Rect(
         sel_box.left - START_PAD,
         sel_box.top - START_PAD,
         sel_box.width + START_PAD * 2,
         sel_box.height + START_PAD * 2 + START_LABEL_H,
     )
-    pygame.draw.rect(surface, (255, 20, 147), frame, border_radius=14)
-    pygame.draw.rect(surface, (200, 0, 100), frame, 4, border_radius=14)
+    # Glowing highlight background
+    pygame.draw.rect(surface, (65, 182, 178), frame, border_radius=16)
+    pygame.draw.rect(surface, (220, 245, 244), frame, 3, border_radius=16)
 
     # inner white icon box
-    pygame.draw.rect(surface, "white", sel_box, border_radius=10)
-    pygame.draw.rect(surface, (255, 20, 147), sel_box, 4, border_radius=10)
+    pygame.draw.rect(surface, (255, 255, 255), sel_box, border_radius=12)
+    pygame.draw.rect(surface, (45, 150, 145), sel_box, 3, border_radius=12)
 
     sel_app = apps[selected_index]
     sel_img_rect = sel_app["icon_big"].get_rect(center=sel_box.center)
     surface.blit(sel_app["icon_big"], sel_img_rect)
 
     # START text
-    start_font = pygame.font.SysFont("arial", 26, bold=True)
-    start_text = start_font.render("START", True, "white")
+    start_font = pygame.font.SysFont("arial", 24, bold=True)
+    start_text = start_font.render("START", True, (255, 255, 255))
     start_rect = start_text.get_rect(
         center=(frame.centerx, frame.bottom - START_LABEL_H // 2)
     )
