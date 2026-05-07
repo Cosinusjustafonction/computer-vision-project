@@ -1,0 +1,41 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Computer Vision Project: Synthesis and Final Report}
+\author{ilyass el mesbahi}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This report synthesizes the development of a comprehensive desktop computer vision suite. The project uniquely combines rigorous mathematical image processing techniques with an engaging user interface that simulates the Nintendo DSi environment. Built using Pygame, OpenCV, and NumPy, the suite contains specialized applications for barcode decoding, document scanning, image filtering, and license plate deblurring.
+\end{abstract}
+
+\section{System Architecture and DSi Simulator}
+The core of the user experience is built upon a simulation of the dual-screen Nintendo DSi interface. This design choice provides a nostalgic and intuitive method for users to interact with complex algorithms.
+The top screen acts as a visual preview and status monitor, while the bottom screen serves as the interactive surface, featuring a horizontally scrolling application carousel. This event-driven architecture ensures a strict separation of concerns, isolating the Pygame rendering logic from the intensive matrix operations and convolutions required by the computer vision backends.
+
+\section{Module Synthesis}
+
+\subsection{Barcode and QR Scanner}
+The scanning module tackles the problem of reading codes in sub-optimal real-world conditions. It utilizes a multi-pass fallback architecture. Initially relying on direct grayscaling and the \texttt{pyzbar} library, the system progressively introduces Contrast Limited Adaptive Histogram Equalization (CLAHE), adaptive Gaussian thresholding, and morphological closing if initial decoding attempts fail. This tiered approach maximizes the probability of successful extraction against varying degrees of blur, noise, and uneven illumination.
+
+\subsection{Document Scanner}
+The document scanning module automates the extraction and flattening of documents from unconstrained images. It relies on the Canny edge detector and contour approximation to isolate the document boundaries. Once the four corners are identified, a perspective transformation matrix is calculated via Direct Linear Transformation (DLT). This matrix is used to warp the image, effectively undoing the projective distortion. Finally, adaptive thresholding algorithms enhance the textual content, replicating the output of a traditional flatbed scanner.
+
+\subsection{Instagram-Style Filters}
+This application demonstrates the power of foundational image processing operations. It implements linear color space transformations to adjust color balance (e.g., Sepia) and utilizes spatial convolutions to achieve blurring, sharpening, and edge detection. Furthermore, it incorporates spatial alpha blending with Gaussian masks to produce complex visual phenomena like vignettes. The module highlights the flexibility of matrix algebra in generating diverse aesthetic effects.
+
+\subsection{License Plate Deblurring}
+Addressing the complex issue of motion blur, this module implements a frequency-domain restoration pipeline. It models linear motion blur as a Point Spread Function (PSF), estimating the blur angle via Radon transform variance and optimizing the blur length through a grid search with SSIM evaluation. The latent image is recovered using a Wiener filter, which balances the inversion of the optical transfer function with noise suppression. To mitigate ringing artifacts, Total Variation (TV) denoising is applied, effectively preserving the structural integrity of the high-contrast license plate characters, thus enabling subsequent Optical Character Recognition (OCR).
+
+\section{Conclusion}
+This project successfully bridges the gap between theoretical computer vision mathematics and practical software engineering. By implementing a robust, state-driven user interface and a diverse set of algorithmic pipelines, the suite provides an interactive platform that demonstrates the profound capabilities of digital image processing in solving real-world optical challenges.
+
+\end{document}

@@ -1,0 +1,44 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{License Plate Deblurring Module Synthesis}
+\author{ilyass el mesbahi}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+The \texttt{LicensePlateDeblurring.ipynb} notebook tackles the challenging problem of restoring images degraded by motion blur, specifically targeting license plates captured from moving vehicles. The system models the degradation process mathematically and employs frequency-domain deconvolution algorithms, augmented with Total Variation (TV) denoising, to recover the latent sharp image.
+
+\section{Mathematical Formulation}
+
+\subsection{Degradation Model}
+The observed blurred image $Y$ is modeled as the convolution of the latent sharp image $X$ with a Point Spread Function (PSF) $H$, subject to additive noise $N$:
+\[ Y = H * X + N \]
+In the frequency domain, this relationship is expressed as:
+\[ \mathcal{F}(Y) = \mathcal{F}(H) \cdot \mathcal{F}(X) + \mathcal{F}(N) \]
+The objective is to estimate $X$ given $Y$ and an estimate of $H$.
+
+\subsection{PSF Estimation}
+For linear uniform motion blur, the PSF $H$ is parameterized by its length $L$ and angle $\theta$. The notebook estimates $\theta$ by analyzing the Radon transform variance of the Fourier spectrum magnitude of the blurred image. The length $L$ is estimated by performing a grid search, evaluating the restoration quality using a Structural Similarity (SSIM)-based metric.
+
+\subsection{Wiener Deconvolution}
+Direct inverse filtering is highly susceptible to noise amplification. To counter this, the notebook uses the Wiener filter, which minimizes the mean square error between the estimated and true image. The Wiener deconvolution in the frequency domain is given by:
+\[ \hat{X} = \mathcal{F}^{-1} \left( \frac{\mathcal{F}(H)^* \cdot \mathcal{F}(Y)}{|\mathcal{F}(H)|^2 + K} \right) \]
+where $\mathcal{F}(H)^*$ is the complex conjugate of the Optical Transfer Function (OTF), and $K$ is a regularization parameter approximating the noise-to-signal power ratio. The algorithm searches for the optimal $K$ that maximizes the restoration quality.
+
+\subsection{Total Variation (TV) Denoising}
+Wiener filtering often introduces ringing artifacts near strong edges. To suppress these artifacts while preserving the sharp edges of the license plate characters, Total Variation (TV) denoising is applied as a post-processing step. The TV denoising problem is formulated as finding an image $U$ that minimizes:
+\[ \min_U \frac{1}{2} \| U - \hat{x} \|_2^2 + \lambda \|\nabla U\|_1 \]
+where $\hat{x}$ is the Wiener filter output and $\lambda$ controls the denoising strength. This promotes piecewise smoothness, which is ideal for the high-contrast text on license plates.
+
+\section{Conclusion}
+The integration of automated PSF estimation, Wiener deconvolution, and TV denoising provides a robust mathematical framework for blind motion deblurring. The combination of these techniques effectively restores the high-frequency structural details required for subsequent Optical Character Recognition (OCR) tasks, demonstrating the efficacy of frequency-domain methods in applied computer vision.
+
+\end{document}

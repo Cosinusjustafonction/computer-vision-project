@@ -1,0 +1,41 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Document Scanner Module Synthesis}
+\author{ilyass el mesbahi}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+The \texttt{documentscanner.ipynb} notebook presents a comprehensive computer vision pipeline for automatically detecting, extracting, and rectifying documents from unconstrained photographs. The goal is to mimic the functionality of mobile scanning applications by finding the quadrilateral boundary of a document, computing a perspective warp to flatten it, and finally applying adaptive filtering to enhance the text for readability.
+
+\section{Mathematical Formulation}
+
+\subsection{Edge Detection and Contour Extraction}
+The pipeline begins by converting the image to grayscale and applying a Gaussian blur to attenuate high-frequency noise. Let the blurred image be $I_{\text{blur}}(x, y)$. The Canny edge detector computes the image gradients $\nabla I_{\text{blur}}$:
+\[ G = \sqrt{G_x^2 + G_y^2}, \quad \theta = \arctan\left(\frac{G_y}{G_x}\right) \]
+After non-maximum suppression and hysteresis thresholding, the result is a binary edge map $E(x,y)$. Morphological closing is applied to $E$ to bridge small gaps along the document boundaries. Contour finding algorithms are then used to extract closed shapes, and the largest contour approximated by a four-point polygon is assumed to be the document.
+
+\subsection{Perspective Transformation}
+Let the four corners of the detected document in the original image be $p_i = (x_i, y_i)$ for $i \in \{1, 2, 3, 4\}$. The goal is to map these points to a strict rectangle with corners $p'_i = (x'_i, y'_i)$, where the new dimensions (width $W$ and height $H$) are determined by the maximum distance between corresponding corner pairs in the original image.
+
+The perspective transformation matrix $M \in \mathbb{R}^{3 \times 3}$ relates the original coordinates to the destination coordinates in homogeneous form:
+\[
+c \begin{pmatrix} x'_i \\ y'_i \\ 1 \end{pmatrix} = M \begin{pmatrix} x_i \\ y_i \\ 1 \end{pmatrix}
+\]
+Since $M$ has 8 degrees of freedom, the 4 point correspondences provide exactly 8 linear equations, which are solved via Direct Linear Transformation (DLT) or Singular Value Decomposition (SVD). The original image is then warped using $M$ to produce the flattened document $I_{\text{warped}}$.
+
+\subsection{Document Enhancement}
+To improve text legibility, the notebook implements an adaptive binarization technique. The warped image $I_{\text{warped}}$ is converted to grayscale, and an adaptive threshold is applied, often utilizing a Gaussian weighted neighborhood mean. Further refinements such as unsharp masking or morphological cleaning can be applied to yield a crisp, high-contrast final scan resembling a flatbed scanner output.
+
+\section{Conclusion}
+The document scanning pipeline successfully integrates edge detection, geometric transformations, and image enhancement. The mathematical rigor of the perspective warp ensures accurate flattening of the document, while the adaptive thresholding guarantees that the text remains legible regardless of the lighting conditions present in the original photograph.
+
+\end{document}
