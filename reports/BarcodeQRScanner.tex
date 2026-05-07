@@ -1,0 +1,44 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Barcode and QR Scanner Module Synthesis}
+\author{ilyass el mesbahi}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+The \texttt{BarcodeQRScanner.ipynb} notebook implements an adaptive computer vision application to detect and decode one-dimensional (1D) barcodes and two-dimensional (2D) QR codes from images. Because real-world codes are often degraded by blur, non-uniform illumination, or perspective distortion, the notebook constructs a multi-pass decoding pipeline that progressively applies increasingly aggressive image enhancements until a valid code is read.
+
+\section{Methodology}
+The system relies on the \texttt{pyzbar} library as its primary decoding engine. However, \texttt{pyzbar} is highly sensitive to noise and low contrast. To mitigate this, the notebook defines a cascade of morphological and radiometric transformations.
+
+\subsection{Image Grayscaling and Direct Decoding}
+The first pass converts the color image (BGR format) to grayscale to reduce dimensionality and computational load. Let the input image be $I(x, y)$. The grayscale image $I_{\text{gray}}$ is given by:
+\[ I_{\text{gray}} = 0.299 \cdot I_R + 0.587 \cdot I_G + 0.114 \cdot I_B \]
+The decoding algorithm is initially applied to $I_{\text{gray}}$.
+
+\subsection{Contrast Enhancement using CLAHE}
+If direct decoding fails, the system applies Contrast Limited Adaptive Histogram Equalization (CLAHE). Unlike global histogram equalization, CLAHE operates on small regions (tiles), preventing noise amplification in homogeneous areas.
+The transformation function $T(r)$ for a given tile is computed, and the contrast is limited by clipping the histogram at a predefined threshold $\beta$. The output is the contrast-enhanced image $I_{\text{clahe}}$.
+
+\subsection{Binarization via Adaptive Thresholding}
+For severely degraded images, the system falls back to adaptive Gaussian thresholding. Let the local neighborhood around a pixel $(x,y)$ be $\mathcal{N}(x,y)$. The threshold $T(x,y)$ is computed as the Gaussian-weighted sum of the neighborhood minus a constant $C$:
+\[ I_{\text{binary}}(x, y) = \begin{cases} 255 & \text{if } I_{\text{gray}}(x, y) > T(x, y) \\ 0 & \text{otherwise} \end{cases} \]
+This handles severe illumination gradients across the code surface.
+
+\subsection{Morphological Operations}
+In cases where the code elements (bars or modules) are disconnected due to noise, the system applies morphological closing (dilation followed by erosion) using a structuring element $B$:
+\[ I_{\text{closed}} = (I_{\text{binary}} \oplus B) \ominus B \]
+This bridges small gaps and reconnects fragmented code segments, improving readability.
+
+\section{Conclusion}
+The iterative fallback strategy designed in the notebook significantly improves the robustness of the barcode and QR scanner. By sequentially applying direct decoding, CLAHE, adaptive thresholding, and morphological closing, the system successfully extracts encoded data from a wide variety of sub-optimal image conditions, ensuring reliable performance in real-world scenarios.
+
+\end{document}

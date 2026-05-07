@@ -1,9 +1,12 @@
 # Computer Vision Project
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course. This suite simulates the iconic Nintendo DSi dual-screen interface, serving as an interactive shell to explore several computer vision applications.
 
-**Team:** Windmakers  
-**Author:** Ilyass El Mesbahi
+**Author:** ilyass el mesbahi
+
+## Scope of the DSi Simulator and Computer Vision Apps
+
+The project wraps advanced computer vision modules into a nostalgic Nintendo DSi-style UI (`mainpage.py`). The simulator layout includes a top screen for previews and a bottom screen featuring a touch-style interface with a horizontally scrolling application carousel. This architectural separation effectively isolates the Pygame rendering logic from the underlying OpenCV mathematics, creating an engaging, state-driven user experience where users can dynamically launch and interact with the modules below.
 
 ## Included modules
 
