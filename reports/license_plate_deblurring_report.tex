@@ -1,135 +1,55 @@
-\documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{amsmath,amssymb}
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{amsmath}
 \usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{enumitem}
 \usepackage{hyperref}
-\usepackage{xcolor}
-\usepackage{fancyhdr}
-\usepackage{titlesec}
 
-\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
-\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
-
-\pagestyle{fancy}
-\fancyhf{}
-\rhead{Ilyass El Mesbahi -- Windmakers}
-\lhead{License Plate Deblurring}
-\rfoot{\thepage}
-
-\title{\textbf{License Plate Deblurring via Wiener Filtering}\\[4pt]
-\large Computer Vision Project Report}
-\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\title{License Plate Deblurring Report}
+\author{ilyass el mesbahi}
 \date{\today}
 
 \begin{document}
 \maketitle
-\thispagestyle{fancy}
 
 \section{Introduction}
+The License Plate Deblurring application targets images degraded by linear motion blur. It estimates the blur parameters (angle and length) to construct a Point Spread Function (PSF) and employs the Wiener filter for deconvolution, followed by Total Variation denoising.
 
-Motion blur frequently renders license plates unreadable when vehicles travel at high speed. This project implements a frequency-domain deconvolution pipeline that estimates the blur kernel (Point Spread Function) and applies Wiener filtering to recover a sharp image. Quality is evaluated using PSNR and SSIM on a synthetic dataset, and an optional CNN estimator is compared against the classical spectral method.
-
-\section{Background -- Wiener Filter}
-
-Given a blurred observation $y = h * x + n$ where $h$ is the PSF, $x$ the sharp image, and $n$ additive noise, the Wiener filter in the frequency domain is:
+\section{Blur Model}
+The degradation process is modeled as a convolution of the sharp image $f(x, y)$ with a motion PSF $h(x, y)$, plus additive noise $\eta(x, y)$:
 \begin{equation}
-\hat{X}(u,v) = \frac{H^*(u,v)}{|H(u,v)|^2 + K} \cdot Y(u,v)
+    g(x, y) = (f * h)(x, y) + \eta(x, y)
 \end{equation}
-where $K = \sigma_n^2 / \sigma_x^2$ is the noise-to-signal power ratio and $H^*$ is the complex conjugate of the OTF (optical transfer function $= $ DFT of PSF). Small $K$ risks noise amplification; large $K$ over-smooths.
+In the frequency domain, this becomes:
+\begin{equation}
+    G(u, v) = F(u, v)H(u, v) + N(u, v)
+\end{equation}
 
-\section{Methodology}
+\section{PSF Estimation}
+The motion PSF is parameterized by its length $L$ and angle $\theta$. The application estimates these from the log-magnitude spectrum of the blurred image.
 
-\subsection{Synthetic Dataset Generation}
+\subsection{Angle Estimation}
+Motion blur introduces parallel striations perpendicular to the direction of motion in the frequency domain. The algorithm computes the Radon transform of the log-magnitude spectrum and finds the angle that maximizes the variance of the projection, which corresponds to the direction perpendicular to the blur angle.
 
-License plates are rendered programmatically (random UK-style text, $256\times96$ px) and blurred with random motion PSFs:
-\begin{itemize}[nosep]
-    \item Blur length $L \in [5, 35]$ pixels
-    \item Blur angle $\theta \in [0, 179]$ degrees
-    \item Additive Gaussian noise $\sigma = 0.008$
-\end{itemize}
+\section{Wiener Deconvolution}
+To recover the sharp image, the application uses the Wiener filter, which minimizes the mean square error between the estimated image and the true image. The Wiener filter $W(u, v)$ is defined as:
+\begin{equation}
+    W(u, v) = \frac{H^*(u, v)}{|H(u, v)|^2 + K}
+\end{equation}
+where $H^*(u, v)$ is the complex conjugate of the Optical Transfer Function (the Fourier transform of the PSF), and $K$ is a regularization parameter approximating the noise-to-signal power ratio. The estimated sharp image is:
+\begin{equation}
+    \hat{F}(u, v) = W(u, v)G(u, v)
+\end{equation}
+The application performs this in the frequency domain, applying symmetric padding to mitigate boundary ringing artifacts.
 
-A dataset of 300 sharp/blurred pairs provides ground truth for quantitative evaluation.
-
-\subsection{PSF Estimation -- Frequency Domain}
-
-Motion blur produces a characteristic streak in the Fourier magnitude spectrum: a line of dark fringes perpendicular to the blur direction.
-
-\textbf{Angle estimation:}
-\begin{enumerate}[nosep]
-    \item Compute the log-magnitude spectrum: $S = \log(1 + |\mathcal{F}\{I\}|)$
-    \item Mask the DC cross ($\pm5$ pixels) to suppress the dominant low-frequency component
-    \item Apply a Radon-style projection (rotation + column sum) for $\theta \in [0°, 180°)$
-    \item The angle with maximum projection variance is perpendicular to the blur direction
-    \item Blur angle $= (\theta_\text{max} + 90°) \bmod 180°$
-\end{enumerate}
-
-\textbf{Length estimation:} Rotate the spectrum to align the blur direction horizontally, extract the central band, and locate the first null (fringe) in the power spectrum. The fringe spacing gives $L \approx W / (2 \cdot f_\text{null})$.
-
-\subsection{Wiener Deconvolution}
-
-The PSF is converted to an OTF by placing it at the array origin (avoiding phase shift) and computing the 2D FFT. The Wiener filter transfer function $W = H^* / (|H|^2 + K)$ is applied to the blurred image's DFT, and the inverse FFT yields the restored image.
-
-\subsection{Post-Processing}
-
-\textbf{Total Variation denoising} (\texttt{denoise\_tv\_chambolle}, weight $= 0.10$) removes residual ringing artefacts from the Wiener output. \textbf{SSIM-guided blending} prevents catastrophic results on real images: if $\text{SSIM}(\text{restored}, \text{original}) < 0.45$, the pipeline falls back to CLAHE enhancement; if between 0.45 and 0.75, the result is alpha-blended with the original.
-
-\subsection{Optional CNN Estimator}
-
-A lightweight CNN takes the log-magnitude FFT spectrum as input and regresses $(L, \theta)$:
-\[
-\text{Input: } (1, H, W) \xrightarrow{\text{Conv16} \to \text{Conv32} \to \text{Conv64}} \text{FC}_{256} \to \text{FC}_2
-\]
-Trained for 30 epochs on 80\% of the dataset, the CNN provides competitive accuracy with significantly faster inference than the grid-search spectral method.
-
-\section{Evaluation}
-
-Quality metrics on 50 test samples:
-
-\begin{center}
-\begin{tabular}{lcc}
-\toprule
-\textbf{Method} & \textbf{PSNR (dB)} & \textbf{SSIM} \\
-\midrule
-Blurred (baseline)     & $\sim$18--22 & $\sim$0.55--0.70 \\
-Wiener (true PSF)      & $\sim$30--38 & $\sim$0.90--0.97 \\
-Wiener (estimated PSF) & $\sim$26--34 & $\sim$0.82--0.93 \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-A regularisation parameter sweep shows optimal $K \approx 10^{-3}$--$10^{-2}$ for synthetic images with known noise levels.
-
-\subsection{Method Comparison}
-
-\begin{center}
-\begin{tabular}{llll}
-\toprule
-\textbf{Method} & \textbf{Model} & \textbf{Noise handling} & \textbf{Artefacts} \\
-\midrule
-Naive inverse ($Y/H$) & Linear, closed-form & None & Catastrophic \\
-Wiener filter & Linear, closed-form & Gaussian & Moderate ringing \\
-Richardson--Lucy & Iterative, Poisson & Poisson & Sharper, may over-iterate \\
-Total Variation & Iterative, variational & General & Blocky, no ringing \\
-Wiener + TV & Hybrid & Gaussian & Best compromise \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\section{Real-World Extension}
-
-For real blurred plates, PSF estimation is imperfect and aggressive deconvolution produces colour ringing. The pipeline addresses this via:
-\begin{itemize}[nosep]
-    \item Conservative $K$ candidates: $(0.03, 0.05, 0.08, 0.1, 0.15, 0.2)$
-    \item Maximum blur length capped at 25\,px
-    \item SSIM-based quality gate with alpha blending toward the original
-    \item CLAHE + unsharp fallback when deconvolution fails entirely
-    \item OCR via EasyOCR on the restored plate for end-to-end readability verification
-\end{itemize}
+\section{Total Variation Denoising}
+Wiener deconvolution often amplifies noise and introduces ringing artifacts. To address this, Total Variation (TV) denoising is applied as a post-processing step. It minimizes the total variation of the image while staying close to the input, effectively preserving sharp edges (like text on a license plate) while smoothing out noise and ringing:
+\begin{equation}
+    \min_{x} \sum |\nabla x| + \frac{\lambda}{2} \|x - y\|_2^2
+\end{equation}
 
 \section{Conclusion}
-
-The project demonstrates that frequency-domain Wiener filtering effectively restores motion-blurred license plates when the PSF is reasonably estimated. On synthetic data with known ground truth, PSNR improvements of 8--15\,dB are achieved. For real-world images, the SSIM-guided blending strategy ensures graceful degradation rather than catastrophic artefacts, making the system practical for downstream OCR applications.
+By chaining PSF estimation, Wiener filtering, and TV denoising, the application provides a robust approach to recovering structural information from motion-blurred license plates, facilitating subsequent OCR tasks.
 
 \end{document}
