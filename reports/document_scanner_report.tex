@@ -1,120 +1,46 @@
-\documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{amsmath,amssymb}
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{amsmath}
 \usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{enumitem}
 \usepackage{hyperref}
-\usepackage{xcolor}
-\usepackage{fancyhdr}
-\usepackage{titlesec}
 
-\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
-\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
-
-\pagestyle{fancy}
-\fancyhf{}
-\rhead{Ilyass El Mesbahi -- Windmakers}
-\lhead{Document Scanner}
-\rfoot{\thepage}
-
-\title{\textbf{Document Scanner}\\[4pt]
-\large Computer Vision Project Report}
-\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\title{Document Scanner Report}
+\author{ilyass el mesbahi}
 \date{\today}
 
 \begin{document}
 \maketitle
-\thispagestyle{fancy}
 
 \section{Introduction}
+The Document Scanner application digitizes physical documents from photographs by detecting the document boundaries, applying a perspective transformation to rectify the image, and enhancing the result for improved readability.
 
-This project implements an automatic document scanner that detects a document's boundaries in a photograph and applies a perspective transformation to produce a flat, rectified scan. The pipeline mimics the functionality of commercial scanning applications by combining edge detection, contour analysis, and geometric correction.
-
-\section{Methodology}
-
-\subsection{Preprocessing}
-
-The input image is preprocessed to facilitate robust edge detection:
-\begin{enumerate}[nosep]
-    \item \textbf{Greyscale conversion} -- reduces the 3-channel colour image to a single intensity channel.
-    \item \textbf{Gaussian blur} ($11\times11$ kernel) -- smooths out texture and noise that would produce spurious edges, while preserving the strong document boundary.
-\end{enumerate}
+\section{Document Detection}
+The process begins with finding the document within the image, which mathematically translates to finding the largest quadrilateral contour.
 
 \subsection{Edge Detection}
+The image is converted to grayscale and blurred. The Canny edge detector is then applied. It works by computing the intensity gradient and applying non-maximum suppression followed by hysteresis thresholding.
 
-The Canny edge detector is applied to the blurred image with thresholds $(0, 200)$. Canny operates in three stages:
-\begin{itemize}[nosep]
-    \item Gradient computation via Sobel operators
-    \item Non-maximum suppression -- thins edges to single-pixel width
-    \item Hysteresis thresholding -- connects strong edges through weak ones
-\end{itemize}
+\subsection{Contour Approximation}
+Contours are extracted from the edge map. To identify the document, the algorithm searches for the largest contour that can be approximated by a polygon with four vertices. The approximation uses the Ramer-Douglas-Peucker algorithm, which reduces the number of points in a curve based on a specified distance parameter $\epsilon$:
+\begin{equation}
+    \text{approxPolyDP}(C, \epsilon)
+\end{equation}
+where $C$ is the original contour.
 
-The resulting edge map is then \textbf{dilated} with an elliptical $5\times5$ structuring element to close small gaps along the document boundary.
+\section{Perspective Rectification}
+Once the four corners of the document are identified, they are ordered (top-left, top-right, bottom-right, bottom-left). The dimensions of the new, rectified image are calculated based on the maximum width and height among the opposing sides of the detected quadrilateral.
 
-\subsection{Contour Detection and Corner Extraction}
-
-Contours are extracted from the dilated edge map using \texttt{cv2.findContours} with \texttt{RETR\_LIST} mode. The five largest contours (by area) are retained as candidates.
-
-For each candidate contour:
-\begin{enumerate}[nosep]
-    \item Compute the \textbf{convex hull} to handle concavities.
-    \item Apply \textbf{polygonal approximation} (\texttt{cv2.approxPolyDP}) with increasing epsilon factors (2\%--10\% of arc length) until a quadrilateral (4 vertices) is obtained.
-    \item The first contour yielding 4 corners is accepted as the document boundary.
-\end{enumerate}
-
-If no quadrilateral is found, the bounding rectangle of the largest contour serves as a fallback.
-
-\subsection{Corner Ordering}
-
-The four detected corners are sorted into a canonical order (top-left, top-right, bottom-right, bottom-left) using the \texttt{order\_points()} function:
-\begin{itemize}[nosep]
-    \item \textbf{Top-left}: smallest coordinate sum ($x + y$)
-    \item \textbf{Bottom-right}: largest coordinate sum
-    \item \textbf{Top-right}: smallest coordinate difference ($x - y$)
-    \item \textbf{Bottom-left}: largest coordinate difference
-\end{itemize}
-
-\subsection{Perspective Transform}
-
-The output dimensions are computed from the maximum of the top/bottom edge widths and left/right edge heights:
-\[
-W = \max\left(\|BR - BL\|,\; \|TR - TL\|\right), \quad
-H = \max\left(\|TR - BR\|,\; \|TL - BL\|\right)
-\]
-
-A $3\times3$ perspective transformation matrix $\mathbf{M}$ is computed using \texttt{cv2.getPerspectiveTransform}, mapping the four source corners to the destination rectangle $[(0,0),\,(W,0),\,(W,H),\,(0,H)]$. The final rectified image is produced by \texttt{cv2.warpPerspective} with bilinear interpolation.
-
-\section{Implementation}
-
-The pipeline is implemented in a single Jupyter notebook using OpenCV and NumPy. The key stages map directly to function calls:
-\begin{itemize}[nosep]
-    \item \texttt{cv2.GaussianBlur} -- noise suppression
-    \item \texttt{cv2.Canny} + \texttt{cv2.dilate} -- edge detection
-    \item \texttt{cv2.findContours} + \texttt{cv2.approxPolyDP} -- boundary detection
-    \item \texttt{cv2.getPerspectiveTransform} + \texttt{cv2.warpPerspective} -- rectification
-\end{itemize}
-
-The interactive GUI (in the Pygame-based application) extends this by allowing the user to manually adjust detected corners before applying the transform.
-
-\section{Results and Discussion}
-
-The scanner successfully detects and rectifies documents from photographs taken at moderate angles. The combination of Canny edges, morphological dilation, and polygonal approximation with adaptive epsilon provides robustness against:
-\begin{itemize}[nosep]
-    \item Partially occluded edges (dilation bridges gaps)
-    \item Non-rectangular perspectives (perspective transform corrects any quadrilateral)
-    \item Varying lighting (Gaussian blur + Canny hysteresis adapt to contrast)
-\end{itemize}
-
-\textbf{Limitations:}
-\begin{itemize}[nosep]
-    \item Documents against cluttered backgrounds with similar edge strength may produce incorrect contours.
-    \item Very dark or folded documents may not produce a closed quadrilateral boundary.
-    \item The fallback to bounding rectangles does not handle rotation.
-\end{itemize}
+The core mathematical operation is the perspective transformation. Let $(x_i, y_i)$ be the coordinates of the detected corners in the original image, and $(x_i', y_i')$ be the desired coordinates in the rectified output. The relationship is governed by a $3 \times 3$ homography matrix $H$:
+\begin{equation}
+    \begin{bmatrix} x_i'w_i \\ y_i'w_i \\ w_i \end{bmatrix} =
+    H \begin{bmatrix} x_i \\ y_i \\ 1 \end{bmatrix} =
+    \begin{bmatrix} h_{11} & h_{12} & h_{13} \\ h_{21} & h_{22} & h_{23} \\ h_{31} & h_{32} & h_{33} \end{bmatrix} \begin{bmatrix} x_i \\ y_i \\ 1 \end{bmatrix}
+\end{equation}
+The matrix $H$ is computed using `cv2.getPerspectiveTransform` and applied to the entire image via `cv2.warpPerspective`, effectively un-warping the document.
 
 \section{Conclusion}
-
-The document scanner demonstrates a classical computer vision pipeline: preprocessing, edge detection, geometric reasoning, and projective correction. The approach requires no machine learning and runs in real-time, making it suitable for mobile applications. The manual corner adjustment mode in the GUI provides a practical fallback for difficult cases.
+The Document Scanner effectively combines edge detection, contour analysis, and projective geometry to simulate a flatbed scanner, yielding highly legible digital copies from casual photographs.
 
 \end{document}

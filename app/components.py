@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -42,16 +41,43 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     if bot_rect is None:
         bot_rect = pygame.Rect(100, 500, 800, 500)
 
-    # --- top screen placeholder ---
-    pygame.draw.rect(surface, "white", top_rect)
-
-    # --- bottom screen background ---
-    pygame.draw.rect(surface, (230, 230, 230), bot_rect)
-
     if not apps:
+        pygame.draw.rect(surface, "white", top_rect)
+        pygame.draw.rect(surface, (230, 230, 230), bot_rect)
         return
 
     selected_index = int(round(carousel_position)) % len(apps)
+    sel_app = apps[selected_index]
+
+    # --- top screen background ---
+    pygame.draw.rect(surface, (210, 210, 215), top_rect)
+
+    # --- top screen UI ---
+    # Draw drop shadow
+    shadow_rect = pygame.Rect(0, 0, 300, 300)
+    shadow_rect.center = (top_rect.centerx + 4, top_rect.centery - 20 + 4)
+    pygame.draw.rect(surface, (150, 150, 155), shadow_rect, border_radius=20)
+
+    # Draw rounded background plate
+    plate_rect = pygame.Rect(0, 0, 300, 300)
+    plate_rect.center = (top_rect.centerx, top_rect.centery - 20)
+    pygame.draw.rect(surface, "white", plate_rect, border_radius=20)
+    pygame.draw.rect(surface, (200, 200, 200), plate_rect, 4, border_radius=20)
+
+    # Draw icon
+    big_icon = pygame.transform.smoothscale(sel_app["icon_big"], (200, 200))
+    icon_rect = big_icon.get_rect(center=plate_rect.center)
+    surface.blit(big_icon, icon_rect)
+
+    # Draw title
+    title_font = pygame.font.SysFont("arial", 40, bold=True)
+    title_text = title_font.render(sel_app["name"], True, (50, 50, 60))
+    title_rect = title_text.get_rect(center=(top_rect.centerx, plate_rect.bottom + 40))
+    surface.blit(title_text, title_rect)
+
+
+    # --- bottom screen background ---
+    pygame.draw.rect(surface, (230, 230, 230), bot_rect)
 
     # --- title / reading box ---
     title_box = pygame.Rect(bot_rect.left + 100, bot_rect.top + 40, bot_rect.width - 200, 70)
@@ -113,7 +139,6 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     pygame.draw.rect(surface, "white", sel_box, border_radius=10)
     pygame.draw.rect(surface, (255, 20, 147), sel_box, 4, border_radius=10)
 
-    sel_app = apps[selected_index]
     sel_img_rect = sel_app["icon_big"].get_rect(center=sel_box.center)
     surface.blit(sel_app["icon_big"], sel_img_rect)
 
