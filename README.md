@@ -1,16 +1,25 @@
-# Computer Vision Project
+# Computer Vision Project: Nintendo DSi Simulator
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+A comprehensive desktop computer vision suite built with Pygame, OpenCV, and NumPy. This project is uniquely presented through an interactive, event-driven user interface inspired by the classic Nintendo DSi operating system, providing a nostalgic hub for exploring various image processing techniques.
 
-**Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## The DSi Simulator Interface
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+The application mimics the dual-screen layout of the Nintendo DSi hardware:
+- **Top Screen:** Displays the currently selected application's title alongside a large, dynamically animated icon.
+- **Bottom Screen:** Features a horizontally scrolling carousel for navigating between the different computer vision modules, complete with smooth interpolation for fluid movement.
+
+This UI serves as a unified entry point, cleanly separating the graphical presentation from the complex mathematical operations occurring in the background.
+
+## Included Computer Vision Modules
+
+The suite contains four primary applications, each demonstrating different facets of classical computer vision:
+
+- **Barcode / QR Scanner**: A robust decoding module that utilises a multi-pass preprocessing strategy (incorporating CLAHE, unsharp masking, and Otsu's binarisation) to handle degraded images, combining `pyzbar` and OpenCV fallback logic.
+- **Document Scanner**: Automates document digitisation by employing Canny edge detection, morphological dilation, and polygonal contour analysis to identify document boundaries. It then computes a homography matrix to perform a perspective transformation, rectifying skewed photographs into flat scans.
+- **Filters**: A versatile image processing engine supporting custom spatial linear convolutions (blurring, sharpening, edge detection), non-linear noise reduction (median, bilateral filtering), and complex colour space transformations. Filters can be stacked sequentially to composite intricate "Instagram-style" effects.
+- **License Plate Deblurring**: Addresses motion blur using frequency-domain analysis. It estimates the Point Spread Function (PSF) of the blur via Radon-like variance analysis on the Fourier log-spectrum, and restores the image using a Wiener deconvolution filter. The module features symmetric boundary padding to mitigate ringing artifacts, SSIM-guided fallbacks for challenging images, and an integrated OCR engine to extract the final text.
 
 ## Run
 
@@ -41,13 +50,13 @@ Controls in the desktop app:
 ## Structure
 
 ```text
-mainpage.py       # desktop entry point
-app/              # application modules and shared helpers
-assets/           # icons used by the carousel
+mainpage.py       # desktop entry point and UI layout logic
+app/              # application modules, component rendering, and shared utils
+assets/           # icons used by the carousel UI
 sample_images/    # local test images used by the app and scripts
 scripts/          # standalone experiment scripts
-notebooks/        # notebook prototypes and experiments
-reports/          # LaTeX reports and compiled PDFs
+notebooks/        # Jupyter notebook prototypes detailing the math behind the apps
+reports/          # LaTeX reports synthesising the project modules
 ```
 
 ## Notes
@@ -58,10 +67,13 @@ reports/          # LaTeX reports and compiled PDFs
 
 ## Reports
 
-Compiled PDFs are stored in `reports/`. To rebuild the main report:
+LaTeX source files for the project reports are stored in `reports/`. If you have a LaTeX distribution installed, you can compile them to PDF using `pdflatex`:
 
 ```bash
 cd reports
 pdflatex full_project_report.tex
-pdflatex full_project_report.tex
+pdflatex license_plate_deblurring_report.tex
+pdflatex document_scanner_report.tex
+pdflatex instagram_filters_report.tex
+pdflatex barcode_qr_scanner_report.tex
 ```

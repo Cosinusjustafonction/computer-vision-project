@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -42,7 +41,7 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     if bot_rect is None:
         bot_rect = pygame.Rect(100, 500, 800, 500)
 
-    # --- top screen placeholder ---
+    # --- top screen background ---
     pygame.draw.rect(surface, "white", top_rect)
 
     # --- bottom screen background ---
@@ -52,31 +51,36 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
         return
 
     selected_index = int(round(carousel_position)) % len(apps)
+    sel_app = apps[selected_index]
 
-    # --- title / reading box ---
-    title_box = pygame.Rect(bot_rect.left + 100, bot_rect.top + 40, bot_rect.width - 200, 70)
+    # --- TOP SCREEN: Title and Large Animated Icon ---
+    title_box = pygame.Rect(top_rect.left + 100, top_rect.top + 40, top_rect.width - 200, 70)
     pygame.draw.rect(surface, "white", title_box, border_radius=10)
     pygame.draw.rect(surface, (60, 60, 60), title_box, 3, border_radius=10)
 
-    app_title = apps[selected_index]["name"]
+    app_title = sel_app["name"]
     title_font = pygame.font.SysFont("arial", 36)
     title_text = title_font.render(app_title, True, "black")
     title_text_rect = title_text.get_rect(center=title_box.center)
     surface.blit(title_text, title_text_rect)
 
-    # --- triangle pointer ---
-    cx = title_box.centerx
-    py = title_box.bottom
-    pygame.draw.polygon(surface, "white",
-                        [(cx - 14, py - 1), (cx + 14, py - 1), (cx, py + 18)])
-    pygame.draw.lines(surface, (60, 60, 60), False,
-                      [(cx - 14, py - 1), (cx, py + 18), (cx + 14, py - 1)], 3)
+    # Animated big icon in center of top screen
+    time_ms = pygame.time.get_ticks()
+    bounce_y = math.sin(time_ms / 200.0) * 10
+    pulse_scale = 1.0 + math.sin(time_ms / 300.0) * 0.05
 
-    # --- icon carousel ---
-    carousel_top = bot_rect.top + 250
+    large_icon_w = int(SEL_IMG * 1.5 * pulse_scale)
+    large_icon_h = int(SEL_IMG * 1.5 * pulse_scale)
+    large_icon = pygame.transform.smoothscale(sel_app["icon_big"], (large_icon_w, large_icon_h))
+
+    icon_rect = large_icon.get_rect(center=(top_rect.centerx, top_rect.centery + 40 + bounce_y))
+    surface.blit(large_icon, icon_rect)
+
+    # --- BOTTOM SCREEN: Icon Carousel ---
+    carousel_top = bot_rect.top + 150
     viewport = pygame.Rect(bot_rect.left, carousel_top - 30, bot_rect.width, SEL_SIZE + START_PAD * 2 + START_LABEL_H + 30)
     center_x = viewport.centerx
-    icon_center_y = carousel_top + ICON_SIZE // 2
+    icon_center_y = carousel_top + SEL_SIZE // 2
 
     old_clip = surface.get_clip()
     surface.set_clip(viewport)
@@ -113,7 +117,6 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     pygame.draw.rect(surface, "white", sel_box, border_radius=10)
     pygame.draw.rect(surface, (255, 20, 147), sel_box, 4, border_radius=10)
 
-    sel_app = apps[selected_index]
     sel_img_rect = sel_app["icon_big"].get_rect(center=sel_box.center)
     surface.blit(sel_app["icon_big"], sel_img_rect)
 
