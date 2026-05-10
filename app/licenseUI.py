@@ -101,12 +101,15 @@ def _psf_to_otf(psf, shape):
 
 
 def _wiener_channel(channel, psf, K):
+    pad_h, pad_w = psf.shape[0], psf.shape[1]
+    channel_pad = np.pad(channel.astype(np.float64), ((pad_h, pad_h), (pad_w, pad_w)), mode='reflect')
     psf_n = psf / psf.sum()
-    H     = _psf_to_otf(psf_n, channel.shape)
-    Y     = np.fft.fft2(channel.astype(np.float64))
+    H     = _psf_to_otf(psf_n, channel_pad.shape)
+    Y     = np.fft.fft2(channel_pad)
     H_c   = np.conj(H)
     W     = H_c / (np.abs(H) ** 2 + K)
-    return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
+    restored_pad = np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
+    return restored_pad[pad_h:-pad_h, pad_w:-pad_w]
 
 
 def _tv_denoise(channel, weight=0.08):
@@ -139,12 +142,11 @@ def _quality_score(restored, original):
 
 
 def _best_K_wiener(channel, psf, candidates=(3e-2, 5e-2, 0.08, 0.1, 0.15, 0.2)):
-    """Try K values, pick the one with best SSIM-based quality after TV denoising."""
+    """Try K values, pick the one with best SSIM-based quality."""
     best_K = candidates[len(candidates) // 2]
     best_q = -1.0
     for K in candidates:
         out = _wiener_channel(channel, psf, K)
-        out = _tv_denoise(out, weight=0.10)
         q   = _quality_score(out, channel)
         if q > best_q:
             best_q = q
@@ -168,7 +170,10 @@ def _unsharp(channel_f32, strength=1.2, ksize=3):
 
 
 def _log_spectrum(img):
-    F    = np.fft.fftshift(np.fft.fft2(img.astype(np.float64)))
+    img_f = img.astype(np.float64)
+    h, w = img_f.shape
+    window = np.outer(np.hanning(h), np.hanning(w))
+    F    = np.fft.fftshift(np.fft.fft2(img_f * window))
     spec = np.log1p(np.abs(F))
     m    = spec.max()
     return (spec / m).astype(np.float32) if m > 0 else spec.astype(np.float32)
@@ -207,7 +212,7 @@ def _estimate_angle_fft(gray):
 def _estimate_psf_auto(gray):
     """
     Estimate blur length and angle by grid-searching over candidate lengths.
-    Uses Wiener + TV denoising with SSIM-based quality scoring.
+    Uses Wiener with SSIM-based quality scoring.
     Max length capped at 25 px to avoid catastrophic over-estimation.
     """
     angle = _estimate_angle_fft(gray)
@@ -219,7 +224,6 @@ def _estimate_psf_auto(gray):
         psf = _make_motion_psf(L, angle)
         K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1, 0.15))
         out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
         q   = _quality_score(out, gray)
         if q > best_q:
             best_q = q
@@ -229,7 +233,6 @@ def _estimate_psf_auto(gray):
         psf = _make_motion_psf(L, angle)
         K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1))
         out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
         q   = _quality_score(out, gray)
         if q > best_q:
             best_q = q
