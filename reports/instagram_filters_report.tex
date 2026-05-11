@@ -18,7 +18,7 @@
 \lhead{Instagram-Style Filters}
 \rfoot{\thepage}
 
-\title{\textbf{Instagram-Style Image Filters}\\[4pt]
+\title{\textbf{Instagram-Style Filters}\\[4pt]
 \large Computer Vision Project Report}
 \author{Ilyass El Mesbahi \\ \textit{Windmakers}}
 \date{\today}
@@ -97,32 +97,8 @@ Operations are performed in multiple colour spaces:
     \item \textbf{Halftone}: Screen-print approximation via thresholded dot patterns.
 \end{itemize}
 
-\subsection{Filter Pipeline}
-
-The system supports stacking any combination of filters in sequence. Each filter takes a uint8 image and returns a uint8 image of the same dimensions, enabling arbitrary composition through a simple list-based pipeline.
-
-\section{Implementation}
-
-Built in Python with OpenCV, NumPy, and SciPy. The interactive \texttt{ipywidgets} GUI allows:
-\begin{itemize}[nosep]
-    \item Image upload or path-based loading
-    \item Filter selection from a categorised dropdown
-    \item Real-time parameter adjustment via sliders
-    \item Pipeline composition (add/remove/reorder filters)
-    \item Side-by-side before/after comparison
-    \item Result export
-\end{itemize}
-
-A Pygame-based application provides the same functionality in a standalone desktop interface for image loading, parameter control, preview, and export.
-
-\section{Results and Discussion}
-
-All filters produce visually correct results consistent with their mathematical definitions. The custom convolution correctly handles edge cases via zero-padding and produces identical output to OpenCV's \texttt{filter2D} for the same kernels. Non-linear filters effectively remove noise while preserving edges, and colour transformations faithfully reproduce the target aesthetic of each Instagram-style effect.
-
-\textbf{Performance:} Kernel convolution runs at interactive speed for images up to $1000\times1000$ pixels. The bilateral filter is the slowest operation due to its pixel-wise weight computation.
-
 \section{Conclusion}
 
-The project demonstrates that a wide range of Instagram-style photo effects can be decomposed into fundamental image processing operations: convolution, non-linear filtering, colour-space manipulation, and spatial masking. The modular design separates filter logic from interface code, making it straightforward to add new effects.
+The project demonstrates that a wide range of Instagram-style photo effects can be decomposed into fundamental image processing operations: convolution, non-linear filtering, colour-space manipulation, and spatial masking.
 
 \end{document}
