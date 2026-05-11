@@ -102,11 +102,23 @@ def _psf_to_otf(psf, shape):
 
 def _wiener_channel(channel, psf, K):
     psf_n = psf / psf.sum()
-    H     = _psf_to_otf(psf_n, channel.shape)
-    Y     = np.fft.fft2(channel.astype(np.float64))
+    h, w = channel.shape
+    ph, pw = psf.shape
+
+    pad_h = ph // 2
+    pad_w = pw // 2
+
+    padded_ch = np.pad(channel, ((pad_h, pad_h), (pad_w, pad_w)), mode='reflect')
+
+    H     = _psf_to_otf(psf_n, padded_ch.shape)
+    Y     = np.fft.fft2(padded_ch.astype(np.float64))
     H_c   = np.conj(H)
     W     = H_c / (np.abs(H) ** 2 + K)
-    return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
+
+    restored = np.real(np.fft.ifft2(W * Y))
+    restored = restored[pad_h:pad_h+h, pad_w:pad_w+w]
+
+    return np.clip(restored, 0, 1).astype(np.float32)
 
 
 def _tv_denoise(channel, weight=0.08):
@@ -142,6 +154,7 @@ def _best_K_wiener(channel, psf, candidates=(3e-2, 5e-2, 0.08, 0.1, 0.15, 0.2)):
     """Try K values, pick the one with best SSIM-based quality after TV denoising."""
     best_K = candidates[len(candidates) // 2]
     best_q = -1.0
+    best_out = None
     for K in candidates:
         out = _wiener_channel(channel, psf, K)
         out = _tv_denoise(out, weight=0.10)
@@ -149,7 +162,11 @@ def _best_K_wiener(channel, psf, candidates=(3e-2, 5e-2, 0.08, 0.1, 0.15, 0.2)):
         if q > best_q:
             best_q = q
             best_K = K
-    return best_K
+            best_out = out
+    if best_out is None:
+        best_out = _wiener_channel(channel, psf, best_K)
+        best_out = _tv_denoise(best_out, weight=0.10)
+    return best_K, best_out, best_q
 
 
 def _enhance_simple(channel_f32):
@@ -192,6 +209,9 @@ def _estimate_angle_fft(gray):
     small = cv2.resize(gray, (int(w * SCALE), int(h * SCALE)))
     sh, sw = small.shape
 
+    window = np.outer(np.hanning(sh), np.hanning(sw))
+    small = small * window
+
     spec   = _log_spectrum(small)
     masked = spec.copy()
     cy2, cx2 = sh // 2, sw // 2
@@ -208,29 +228,22 @@ def _estimate_psf_auto(gray):
     """
     Estimate blur length and angle by grid-searching over candidate lengths.
     Uses Wiener + TV denoising with SSIM-based quality scoring.
-    Max length capped at 25 px to avoid catastrophic over-estimation.
     """
     angle = _estimate_angle_fft(gray)
 
     best_L   = 11
     best_q   = -1.0
-    # Coarse search (capped at 25)
-    for L in range(5, 26, 4):
+    # Coarse search
+    for L in range(5, 60, 4):
         psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1, 0.15))
-        out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
-        q   = _quality_score(out, gray)
+        K, out, q = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1, 0.15))
         if q > best_q:
             best_q = q
             best_L = L
     # Fine search around best
-    for L in range(max(3, best_L - 3), min(26, best_L + 4)):
+    for L in range(max(3, best_L - 3), min(60, best_L + 4)):
         psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1))
-        out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
-        q   = _quality_score(out, gray)
+        K, out, q = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1))
         if q > best_q:
             best_q = q
             best_L = L
@@ -498,13 +511,12 @@ class LicenseUI:
             Y       = ycrcb[:, :, 0] / 255.0
 
             if self.auto_mode:
-                best_K = _best_K_wiener(Y, psf)
+                best_K, Y_rest, best_q = _best_K_wiener(Y, psf)
                 K      = best_K
                 self._sl_K.value = K
-
-            # Wiener + TV pipeline
-            Y_rest = _wiener_channel(Y, psf, K)
-            Y_rest = _tv_denoise(Y_rest, weight=0.10)
+            else:
+                Y_rest = _wiener_channel(Y, psf, K)
+                Y_rest = _tv_denoise(Y_rest, weight=0.10)
 
             # SSIM-guided blending: prevent catastrophic artifacts
             ssim_val = _ssim(Y_rest, Y, data_range=1.0)
@@ -526,11 +538,12 @@ class LicenseUI:
         else:
             ch = self.image_orig
             if self.auto_mode:
-                best_K = _best_K_wiener(ch, psf)
+                best_K, out, best_q = _best_K_wiener(ch, psf)
                 K      = best_K
                 self._sl_K.value = K
-            out = _wiener_channel(ch, psf, K)
-            out = _tv_denoise(out, weight=0.10)
+            else:
+                out = _wiener_channel(ch, psf, K)
+                out = _tv_denoise(out, weight=0.10)
 
             # SSIM-guided blending
             ssim_val = _ssim(out, ch, data_range=1.0)

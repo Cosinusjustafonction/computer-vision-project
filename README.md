@@ -5,6 +5,10 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
+## Project Scope
+
+The application is a Python-based computer vision suite presented through an interactive desktop GUI that mimics the look and feel of the Nintendo DSi XL hardware shell. Built with Pygame, OpenCV, and NumPy, the interface features a dual-screen layout with an interactive horizontal application carousel on the bottom screen. It provides a cohesive environment to explore four different computer vision applications, bringing together multiple algorithms under one unified experience.
+
 ## Included modules
 
 - **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.

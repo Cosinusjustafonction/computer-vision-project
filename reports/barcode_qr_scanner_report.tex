@@ -15,7 +15,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \rhead{Ilyass El Mesbahi -- Windmakers}
-\lhead{Barcode \& QR Code Scanner}
+\lhead{Barcode and QR Code Scanner}
 \rfoot{\thepage}
 
 \title{\textbf{Barcode and QR Code Scanner}\\[4pt]
@@ -71,24 +71,6 @@ The gradient magnitude $G = \sqrt{G_x^2 + G_y^2}$ highlights all edges. For barc
 \subsection{Decoding}
 
 The \texttt{pyzbar} library (wrapping ZBar) decodes 1-D barcodes (EAN-8/13, Code-39/128, UPC) and QR codes by sweeping scan lines for bar-width sequences and feeding them to format-specific decoders with Reed--Solomon error correction. OpenCV's QR detector serves as a complementary decoder for robustness.
-
-\section{Implementation}
-
-The system is implemented in Python using OpenCV, NumPy, and pyzbar. Key functions:
-\begin{itemize}[nosep]
-    \item \texttt{detect\_barcodes\_scratch()} -- gradient-based barcode localisation
-    \item \texttt{detect\_qr\_scratch()} -- hierarchy-based QR finder detection
-    \item \texttt{decode\_image()} -- unified decoding combining pyzbar and OpenCV
-    \item \texttt{scan\_image()} -- end-to-end pipeline returning detections and annotated image
-\end{itemize}
-
-An interactive \texttt{ipywidgets} GUI allows image upload, scanning, and result export.
-
-\section{Results and Discussion}
-
-The pipeline successfully detects and decodes barcodes and QR codes from both synthetic test images and real-world photographs. The from-scratch gradient method provides reliable localisation, while pyzbar handles the complex format-specific decoding. The two QR detection methods (OpenCV built-in and contour hierarchy) are complementary -- the hierarchy method works even on partially occluded codes where OpenCV's detector may fail.
-
-\textbf{Limitations:} Very small or heavily blurred codes may not be detected by the gradient method. Extremely skewed angles ($>45°$) can reduce the effectiveness of the directional gradient difference.
 
 \section{Conclusion}
 
