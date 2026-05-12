@@ -1,5 +1,5 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.2cm]{geometry}
+\usepackage[margin=2.0cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -8,121 +8,127 @@
 \usepackage{xcolor}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
+\usepackage{listings}
 
-\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
-\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+\titlespacing*{\section}{0pt}{1.8ex plus .3ex minus .3ex}{1.0ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex minus .2ex}{0.6ex plus .2ex}
 
 \pagestyle{fancy}
 \fancyhf{}
-\rhead{Ilyass El Mesbahi -- Windmakers}
-\lhead{Instagram-Style Filters}
+\rhead{Ilyass El Mesbahi}
+\lhead{Instagram-Style Filters Report}
 \rfoot{\thepage}
 
-\title{\textbf{Instagram-Style Image Filters}\\[4pt]
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!70!black},
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{red!60!black},
+  frame=single,
+  breaklines=true
+}
+
+\title{\textbf{Instagram-Style Filters}\\[4pt]
 \large Computer Vision Project Report}
-\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\author{Ilyass El Mesbahi}
 \date{\today}
 
 \begin{document}
 \maketitle
 \thispagestyle{fancy}
 
+\begin{abstract}
+This report details the implementation of a modular image-filtering system capable of custom 2D convolutions, non-linear edge-preserving filters, colour space transformations, and complex visual effects. The system implements a pipeline architecture allowing multiple mathematical image transformations to be stacked sequentially to produce complex aesthetic effects.
+\end{abstract}
+
 \section{Introduction}
 
-This project implements a modular image filtering system inspired by Instagram-style photo effects. The system covers four categories of image processing: custom 2D convolution with arbitrary kernels, non-linear filters (median and bilateral), colour-space transformations, and special effects. Filters can be stacked in arbitrary pipelines via an interactive GUI.
+Digital image filters, popularised by social media applications, rely on fundamental computer vision operations to manipulate spatial frequencies, colour channels, and localized neighbourhoods. This project builds a custom "Filter Lab" that implements these core mathematical operations from scratch or via low-level OpenCV APIs.
 
-\section{Methodology}
+\section{Linear Filters: Custom 2D Convolution}
 
-\subsection{Custom 2D Convolution}
-
-All linear filters are built on a single function \texttt{apply\_kernel(image, kernel)} that applies an arbitrary $k\times k$ kernel channel-wise using zero-padding:
+The foundation of spatial filtering is the 2D discrete convolution. Given an image $I$ and a filter kernel $K$ of size $(2k+1)\times(2k+1)$, the filtered image $I'$ is computed as:
 \[
-(I * K)[x,y] = \sum_{i}\sum_{j} I[x+i,\, y+j] \cdot K[i,j]
+I'(x,y) = (I * K)(x,y) = \sum_{i=-k}^{k}\sum_{j=-k}^{k} I(x+i,\,y+j)\,K(i,j)
 \]
 
-Pre-defined kernels include:
-\begin{center}
-\begin{tabular}{lll}
-\toprule
-\textbf{Kernel} & \textbf{Size} & \textbf{Effect} \\
-\midrule
-Box blur       & $3$--$7$ & Uniform averaging \\
-Gaussian blur  & $3$--$7$ & Weighted smoothing ($\sigma = 1$--$2$) \\
-Sharpen        & $3\times3$ & Unsharp mask ($[0,-1,0;-1,5,-1;0,-1,0]$) \\
-Sobel $x$/$y$  & $3\times3$ & Directional edge detection \\
-Emboss         & $3\times3$ & 3D relief effect \\
-Outline        & $3\times3$ & Laplacian edge isolation \\
-High-pass      & $3\times3$ & Detail enhancement \\
-Motion blur    & $9\times9$ & Diagonal/horizontal motion simulation \\
-\bottomrule
-\end{tabular}
-\end{center}
+The system allows arbitrary kernel matrices to be applied channel-wise. Several standard kernels are implemented:
 
-The Gaussian kernel is generated analytically:
+\begin{itemize}[nosep]
+    \item \textbf{Box Blur}: A uniform averaging filter where $K_{i,j} = \frac{1}{N^2}$.
+    \item \textbf{Gaussian Blur}: Weighted by a 2D Gaussian distribution, preserving lower frequencies better than a box blur:
+    \[
+    G(x,y) = \frac{1}{2\pi\sigma^2}\exp\!\left(-\frac{x^2+y^2}{2\sigma^2}\right)
+    \]
+    \item \textbf{Sharpening (Unsharp Masking)}: Amplifies high-frequency details by subtracting a blurred version from the original. The kernel is typically defined as:
+    \[
+    K_{\text{sharp}} = \begin{bmatrix} 0 & -1 & 0 \\ -1 & 5 & -1 \\ 0 & -1 & 0 \end{bmatrix}
+    \]
+    \item \textbf{Sobel Operators}: Compute spatial gradients for edge detection:
+    \[
+    G_x = \begin{bmatrix}-1&0&1\\-2&0&2\\-1&0&1\end{bmatrix}, \quad G_y = \begin{bmatrix}-1&-2&-1\\0&0&0\\1&2&1\end{bmatrix}
+    \]
+\end{itemize}
+
+\section{Non-Linear Filters}
+
+Linear filters cannot remove certain types of noise without blurring edges. Non-linear neighbourhood operations solve this.
+
+\subsection{Median Filter}
+Replaces each pixel with the median value of its neighbourhood, effectively removing impulse (salt-and-pepper) noise while preserving sharp transitions.
+
+\subsection{Bilateral Filter}
+An edge-preserving smoothing filter that replaces pixel intensity with a weighted average of nearby pixels. The weight depends on both spatial Euclidean distance and radiometric (colour/intensity) distance:
 \[
-G[x,y] = \frac{1}{2\pi\sigma^2}\exp\!\left(-\frac{x^2+y^2}{2\sigma^2}\right)
+I_p' = \frac{1}{W_p} \sum_{q \in S} I_q \exp\left(-\frac{\|p-q\|^2}{2\sigma_s^2}\right) \exp\left(-\frac{|I_p-I_q|^2}{2\sigma_r^2}\right)
+\]
+where $S$ is the spatial neighbourhood, $\sigma_s$ controls the spatial weighting, $\sigma_r$ controls the range (intensity) weighting, and $W_p$ is the normalisation term.
+
+\section{Colour Space Transformations}
+
+Transformations map pixel colours independently of their spatial location.
+
+\subsection{Sepia Matrix Transformation}
+The classic warm, brownish sepia tone is achieved by a linear combination of the RGB channels, applying a fixed transformation matrix $\mathbf{S} \in \mathbb{R}^{3\times3}$:
+\[
+\begin{bmatrix} R' \\ G' \\ B' \end{bmatrix}
+=
+\begin{bmatrix}
+0.393 & 0.769 & 0.189 \\
+0.349 & 0.686 & 0.168 \\
+0.272 & 0.534 & 0.131
+\end{bmatrix}
+\begin{bmatrix} R \\ G \\ B \end{bmatrix}
 \]
 
-\subsection{Non-Linear Filters}
-
-\textbf{Median filter:} Replaces each pixel with the median of its $k\times k$ neighbourhood. Effective against salt-and-pepper noise because outliers cannot affect the median.
-
-\textbf{Bilateral filter:} Edge-preserving smoothing where the weight of each neighbour depends on both spatial distance and intensity similarity:
+\subsection{Per-Channel Curves (Gamma Correction)}
+Non-linear contrast adjustments simulate varying film stock properties (e.g., cross-processing). This is modelled using power-law (gamma) functions applied per channel via Look-Up Tables (LUTs):
 \[
-I_\text{out}[p] = \frac{1}{W_p}\sum_{q \in \Omega} I[q]\cdot \exp\!\left(-\frac{\|p-q\|^2}{2\sigma_s^2}\right)\cdot \exp\!\left(-\frac{(I[p]-I[q])^2}{2\sigma_c^2}\right)
+V_{\text{out}} = A V_{\text{in}}^\gamma
 \]
 
-\textbf{Non-local means:} Denoises by averaging pixels with similar local patch structure across the entire search window, providing superior results on textured regions.
+\subsection{HSV and LAB Adjustments}
+Transforming the image to alternative colour spaces allows intuitive tuning. In HSV space, the Hue (colour angle), Saturation (vibrancy), and Value (brightness) can be shifted or scaled independently without cross-channel artifacts.
 
-\subsection{Colour Transformations}
+\section{Special Effects}
 
-Operations are performed in multiple colour spaces:
-\begin{itemize}[nosep]
-    \item \textbf{Sepia}: Fixed $3\times3$ matrix in RGB space producing warm brownish tones.
-    \item \textbf{Warm/Cool}: Per-channel LUT adjustment (boost red, reduce blue for warm; inverse for cool).
-    \item \textbf{Fade}: Lift blacks + desaturate in HSV (simulates faded film).
-    \item \textbf{Cross-process}: Per-channel gamma and contrast curves (simulates slide film in C-41).
-    \item \textbf{HSV adjust}: Direct hue rotation, saturation scaling, and value scaling in HSV space.
-    \item \textbf{LAB adjust}: Lightness and chrominance offsets in CIE L*a*b* (perceptually uniform).
-    \item \textbf{Curves}: Per-channel gamma correction via look-up tables (LUTs).
-\end{itemize}
+\subsection{Vignetting}
+A radial darkening effect simulating lens falloff. It is generated by computing a 2D Gaussian mask $M(x,y)$ centered on the image and performing a pointwise multiplication with the image channels:
+\[
+I_{\text{vig}}(x,y) = I(x,y) \cdot \left[ 1 - s + s \cdot \exp\left(-\frac{(x-x_c)^2 + (y-y_c)^2}{2\sigma^2}\right) \right]
+\]
+where $s$ controls the strength.
 
-\subsection{Special Effects}
+\subsection{Pencil Sketch}
+This effect is achieved by converting to grayscale, inverting the intensities ($255 - I$), applying a strong Gaussian blur, and finally blending the original grayscale with the inverted blur using a colour-dodge operation:
+\[
+I_{\text{sketch}} = \min\left(255, \frac{I_{\text{gray}} \times 256}{255 - I_{\text{blur}} + \epsilon}\right)
+\]
 
-\begin{itemize}[nosep]
-    \item \textbf{Vignette}: Pixel-wise multiplication with a 2D Gaussian radial mask centred on the image, darkening edges proportionally to distance from centre.
-    \item \textbf{Pencil Sketch}: Greyscale $\to$ inversion $\to$ Gaussian blur $\to$ colour-dodge blending ($I_\text{sketch} = \frac{I_\text{gray}}{255 - I_\text{blur}}$) to extract line art.
-    \item \textbf{Oil Painting}: Intensity-binned mode selection per neighbourhood -- each pixel is replaced by the average colour of the most frequent intensity bin within its local window.
-    \item \textbf{Pixelate}: Downsample then upsample with nearest-neighbour interpolation.
-    \item \textbf{Halftone}: Screen-print approximation via thresholded dot patterns.
-\end{itemize}
-
-\subsection{Filter Pipeline}
-
-The system supports stacking any combination of filters in sequence. Each filter takes a uint8 image and returns a uint8 image of the same dimensions, enabling arbitrary composition through a simple list-based pipeline.
-
-\section{Implementation}
-
-Built in Python with OpenCV, NumPy, and SciPy. The interactive \texttt{ipywidgets} GUI allows:
-\begin{itemize}[nosep]
-    \item Image upload or path-based loading
-    \item Filter selection from a categorised dropdown
-    \item Real-time parameter adjustment via sliders
-    \item Pipeline composition (add/remove/reorder filters)
-    \item Side-by-side before/after comparison
-    \item Result export
-\end{itemize}
-
-A Pygame-based application provides the same functionality in a standalone desktop interface for image loading, parameter control, preview, and export.
-
-\section{Results and Discussion}
-
-All filters produce visually correct results consistent with their mathematical definitions. The custom convolution correctly handles edge cases via zero-padding and produces identical output to OpenCV's \texttt{filter2D} for the same kernels. Non-linear filters effectively remove noise while preserving edges, and colour transformations faithfully reproduce the target aesthetic of each Instagram-style effect.
-
-\textbf{Performance:} Kernel convolution runs at interactive speed for images up to $1000\times1000$ pixels. The bilateral filter is the slowest operation due to its pixel-wise weight computation.
+\subsection{Oil Painting}
+A painterly effect achieved by computing the local histogram within a radius $R$, quantising the intensities into discrete levels, finding the mode (most frequent bin), and replacing the center pixel with the mean colour of the pixels belonging to that dominant mode.
 
 \section{Conclusion}
-
-The project demonstrates that a wide range of Instagram-style photo effects can be decomposed into fundamental image processing operations: convolution, non-linear filtering, colour-space manipulation, and spatial masking. The modular design separates filter logic from interface code, making it straightforward to add new effects.
+This module highlights the mathematical versatility of digital image processing. By abstracting operations into discrete pipeline steps, the application enables users to chain simple linear convolutions, non-linear smoothing, and colour matrix multiplications to synthesize complex, aesthetic visual styles.
 
 \end{document}

@@ -63,12 +63,12 @@ The final system is delivered as a desktop Pygame application built around a cen
 
 \begin{lstlisting}[language={},title={Module hierarchy}]
 mainpage.py (desktop entry)
-    |-- utils.py
-    |-- components.py
-    |-- cameraUI.py
-    |-- filterUI.py
-    |-- licenseUI.py
-    |-- documentscannerUI.py
+    |-- app/utils.py
+    |-- app/components.py
+    |-- app/cameraUI.py
+    |-- app/filterUI.py
+    |-- app/licenseUI.py
+    |-- app/documentscannerUI.py
 \end{lstlisting}
 
 \subsection{Design Patterns}
@@ -187,10 +187,10 @@ A candidate quad $Q = \{p_0, p_1, p_2, p_3\}$ is accepted iff:
     \item Area: $0.10 \leq \text{area}(Q) / \text{area}(\text{image}) \leq 0.92$
     \item All corners $> 2\%$ margin from image border
     \item Convexity: quad equals its convex hull
-    \item Interior angles: $40° < \alpha_i < 140°$ for all $i$
+    \item Interior angles: $40^\circ < \alpha_i < 140^\circ$ for all $i$
 \end{itemize}
 
-Candidates are scored by: $\text{score} = \text{area\_fraction} \times (1 - \overline{\Delta\alpha}/50°)$ where $\overline{\Delta\alpha}$ is mean deviation from 90°.
+Candidates are scored by: $\text{score} = \text{area\_fraction} \times (1 - \overline{\Delta\alpha}/50^\circ)$ where $\overline{\Delta\alpha}$ is mean deviation from 90$^\circ$.
 
 \subsubsection{Corner Ordering}
 
@@ -336,10 +336,6 @@ The minimum-mean-square-error estimator in the frequency domain:
 \]
 where $Y = \mathcal{F}\{y\}$ is the blurred image spectrum and $K = \sigma_n^2 / \sigma_x^2$ is the noise-to-signal power ratio. In practice $K$ is treated as a tuneable regularisation parameter.
 
-\subsubsection{Best-$K$ Selection}
-
-The function \texttt{\_best\_K\_wiener(channel, psf, candidates)} tests $K \in \{0.03, 0.05, 0.08, 0.10, 0.15, 0.20\}$ and selects the value maximising the quality score (Section~\ref{sec:quality}).
-
 \subsubsection{Total Variation Post-Processing}
 
 The Chambolle TV denoising algorithm minimises:
@@ -354,12 +350,12 @@ with weight $\lambda = 0.10$, removing Gibbs ringing while preserving edges.
 \begin{enumerate}[nosep]
     \item Compute log-magnitude spectrum: $S = \log(1 + |\mathcal{F}\{I\}|)$.
     \item Mask the DC cross ($\pm 5$\,px).
-    \item For $\varphi \in [0°, 179°]$: rotate $S$ by $\varphi$, sum columns, compute variance.
-    \item $\varphi^* = \arg\max \text{Var}(S_\varphi)$; motion angle $= (\varphi^* + 90°) \bmod 180°$.
+    \item For $\varphi \in [0^\circ, 179^\circ]$: rotate $S$ by $\varphi$, sum columns, compute variance.
+    \item $\varphi^* = \arg\max \text{Var}(S_\varphi)$; motion angle $= (\varphi^* + 90^\circ) \bmod 180^\circ$.
 \end{enumerate}
 
-\paragraph{Length via Grid Search.}
-Coarse $L \in \{5, 9, 13, \ldots, 25\}$, then fine search $\pm 3$ around best. Each candidate is evaluated by Wiener deconvolution with the best $K$, followed by the quality score.
+\paragraph{Length.}
+Fixed at a robust default length of 15px. Unsupervised Wiener filters can be run without iterative K adjustment.
 
 \subsubsection{Quality Scoring}
 \label{sec:quality}
@@ -504,6 +500,6 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \section{Conclusion}
 %=============================================================================
 
-This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, unsupervised Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
 
 \end{document}
