@@ -13,7 +13,7 @@ import cv2
 import os
 from . import utils
 import threading
-from skimage.restoration import denoise_tv_chambolle
+from skimage.restoration import denoise_tv_chambolle, unsupervised_wiener
 from skimage.metrics import structural_similarity as _ssim
 
 # Lazy easyocr reader (loaded once on first use to avoid startup delay)
@@ -212,30 +212,7 @@ def _estimate_psf_auto(gray):
     """
     angle = _estimate_angle_fft(gray)
 
-    best_L   = 11
-    best_q   = -1.0
-    # Coarse search (capped at 25)
-    for L in range(5, 26, 4):
-        psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1, 0.15))
-        out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
-        q   = _quality_score(out, gray)
-        if q > best_q:
-            best_q = q
-            best_L = L
-    # Fine search around best
-    for L in range(max(3, best_L - 3), min(26, best_L + 4)):
-        psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1))
-        out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
-        q   = _quality_score(out, gray)
-        if q > best_q:
-            best_q = q
-            best_L = L
-
-    return best_L, angle
+    return 15, angle
 
 
 def _detect_plate_bbox(img_u8_gray):
@@ -497,13 +474,8 @@ class LicenseUI:
             ycrcb   = cv2.cvtColor(img_u8, cv2.COLOR_RGB2YCrCb).astype(np.float32)
             Y       = ycrcb[:, :, 0] / 255.0
 
-            if self.auto_mode:
-                best_K = _best_K_wiener(Y, psf)
-                K      = best_K
-                self._sl_K.value = K
-
             # Wiener + TV pipeline
-            Y_rest = _wiener_channel(Y, psf, K)
+            Y_rest, _ = unsupervised_wiener(Y, psf)
             Y_rest = _tv_denoise(Y_rest, weight=0.10)
 
             # SSIM-guided blending: prevent catastrophic artifacts
@@ -525,11 +497,7 @@ class LicenseUI:
             self.restored = restored_rgb.astype(np.float32) / 255.0
         else:
             ch = self.image_orig
-            if self.auto_mode:
-                best_K = _best_K_wiener(ch, psf)
-                K      = best_K
-                self._sl_K.value = K
-            out = _wiener_channel(ch, psf, K)
+            out, _ = unsupervised_wiener(ch, psf)
             out = _tv_denoise(out, weight=0.10)
 
             # SSIM-guided blending
@@ -545,7 +513,7 @@ class LicenseUI:
                 out = _unsharp(out, strength=0.3)
             self.restored = out
 
-        self.status = f"Done  L={L} θ={ang:.0f}°  K={K:.1e}  SSIM={ssim_val:.2f}"
+        self.status = f"Done  L={L} θ={ang:.0f}°  SSIM={ssim_val:.2f}"
         self.save_status = ""
         # Reset OCR when a new deblur is done
         self.ocr_text   = ""
