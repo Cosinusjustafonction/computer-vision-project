@@ -1,0 +1,71 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Computer Vision Project Synthesis}
+\rfoot{\thepage}
+
+\title{\textbf{Computer Vision Project Synthesis: DSi Simulator Suite}\\[4pt]
+\large Final Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+This report provides a comprehensive synthesis of the Computer Vision project developed as part of our 4th-year curriculum. The project takes the form of a desktop application built using Python, Pygame, and OpenCV. The application uniquely adopts the user interface paradigm of the Nintendo DSi, presenting a suite of distinct computer vision modules in an interactive, dual-screen carousel format.
+
+By wrapping advanced mathematical imaging concepts within a nostalgic and highly interactive graphical user interface, the project bridges the gap between theoretical algorithms and practical, user-facing software engineering.
+
+\section{Architecture: The DSi Simulator}
+The core shell of the application is a hardware simulator built in Pygame.
+The visual layout is split horizontally:
+\begin{itemize}
+    \item \textbf{Top Screen:} Displays the currently selected module's main icon, the application title, and stylized branding, replicating the information display of the real console.
+    \item \textbf{Bottom Screen:} Functions as the interactive area, rendering a horizontally scrolling carousel of applications overlaying a classic checkered system memory background.
+\end{itemize}
+
+An event-driven architecture manages state transitions between the \texttt{home} screen and the individual application modules. Each module is completely isolated, handling its own OpenCV image processing logic and Pygame event loop drawing logic, ensuring strict separation of concerns.
+
+\section{Module Synthesis}
+The project successfully implemented four distinct computer vision applications, each highlighting a specific mathematical or algorithmic concept in image processing.
+
+\subsection{Document Scanner}
+The Document Scanner module focuses on geometric computer vision and perspective geometry. By chaining Gaussian blurring, Canny edge detection, and Douglas-Peucker contour approximation, the system robustly isolates rectangular document boundaries in the wild.
+
+The core mathematical achievement in this module is the application of the Homography matrix. By solving the projective transformation equations from the identified source polygon corners to a canonical rectangular target, the application effectively flattens skewed document photographs, rendering them suitable for archival and OCR.
+
+\subsection{Barcode and QR Code Scanner}
+This module emphasizes the necessity of robust pre-processing pipelines for real-world signal detection. Knowing that standard decoders struggle with uneven lighting and low contrast, the module attempts decoding across multiple enhanced states.
+
+Techniques include localized spatial contrast enhancement using CLAHE (Contrast Limited Adaptive Histogram Equalization) and spatial convolution for image sharpening. This multi-pass approach significantly improves the read rate for damaged or poorly illuminated 1D and 2D codes.
+
+\subsection{Instagram-style Filters}
+The Filters module serves as an interactive laboratory for spatial convolution and linear color transformations.
+
+Users can manipulate a custom $3\times3$ convolution kernel matrix in real-time, observing the immediate effects of modifying the central and surrounding weights on the output image (transitioning seamlessly between blur, identity, and unsharp masking). Furthermore, it implements global RGB mapping matrices to achieve distinct aesthetic styles, such as Sepia toning, combined with radial vignette masks calculated using Euclidean distance falloffs.
+
+\subsection{License Plate Deblurring}
+The most mathematically complex module tackles the inverse problem of blind deconvolution. It addresses motion blur degradation by estimating the Point Spread Function (PSF) in the frequency domain.
+
+By converting the image to the Fourier domain via the 2D Fast Fourier Transform (FFT) and analyzing the log-magnitude spectrum, the module estimates the angle and length of the motion blur streak. The restoration is then performed using a Wiener Filter, balancing the inverse of the Optical Transfer Function (OTF) against a noise-to-signal ratio constant $K$, yielding a sharp image without catastrophic noise amplification.
+
+\section{Conclusion}
+The DSi Simulator suite successfully consolidates multiple fundamental computer vision disciplines—from spatial domain filtering and projective geometry to frequency domain deconvolution—into a cohesive, interactive software product. The project demonstrates not only a strong theoretical grasp of the underlying mathematics but also the software engineering skills required to deploy these algorithms in a responsive, user-friendly desktop environment.
+
+\end{document}

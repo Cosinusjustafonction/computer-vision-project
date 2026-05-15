@@ -1,16 +1,16 @@
-# Computer Vision Project
+# Computer Vision Project: Nintendo DSi Simulator Suite
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course. This application uniquely adopts the user interface paradigm of the Nintendo DSi, presenting a suite of distinct computer vision modules in an interactive, dual-screen carousel format.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
 ## Included modules
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **Barcode / QR Scanner**: Image-based 1D and 2D code decoding using robust preprocessing pipelines (CLAHE, spatial sharpening) to improve read rates under sub-optimal conditions.
+- **Document Scanner**: Automatic document boundary detection using Canny edge detection and Douglas-Peucker contour approximation, combined with projective geometry (Homography) to flatten perspective distortions.
+- **Filters**: Interactive spatial convolution laboratory allowing real-time $3 \times 3$ kernel editing, coupled with global color space transformations for aesthetic effects like Sepia and Vignette.
+- **License Plate Deblurring**: Frequency-domain analysis to estimate motion blur Point Spread Functions (PSF), applying Wiener Filter deconvolution to restore readability for OCR.
 
 ## Run
 
@@ -54,7 +54,6 @@ reports/          # LaTeX reports and compiled PDFs
 
 - EasyOCR downloads its model files on first use into `~/.EasyOCR/`.
 - `pyzbar` requires `zbar` on the host system. On macOS: `brew install zbar`.
-- The deblurring module includes conservative fallback logic for difficult real-world images to avoid unstable restorations.
 
 ## Reports
 
