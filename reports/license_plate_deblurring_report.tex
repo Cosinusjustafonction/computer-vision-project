@@ -73,7 +73,7 @@ The PSF is converted to an OTF by placing it at the array origin (avoiding phase
 
 \subsection{Post-Processing}
 
-\textbf{Total Variation denoising} (\texttt{denoise\_tv\_chambolle}, weight $= 0.10$) removes residual ringing artefacts from the Wiener output. \textbf{SSIM-guided blending} prevents catastrophic results on real images: if $\text{SSIM}(\text{restored}, \text{original}) < 0.45$, the pipeline falls back to CLAHE enhancement; if between 0.45 and 0.75, the result is alpha-blended with the original.
+\textbf{Unsupervised Wiener filtering} replaces the traditional grid search and manual Total Variation post-processing, making the deconvolution highly efficient and more robust to parameter choices. \textbf{SSIM-guided blending} prevents catastrophic results on real images: if $\text{SSIM}(\text{restored}, \text{original}) < 0.45$, the pipeline falls back to CLAHE enhancement; if between 0.45 and 0.75, the result is alpha-blended with the original.
 
 \subsection{Optional CNN Estimator}
 
@@ -112,7 +112,7 @@ Naive inverse ($Y/H$) & Linear, closed-form & None & Catastrophic \\
 Wiener filter & Linear, closed-form & Gaussian & Moderate ringing \\
 Richardson--Lucy & Iterative, Poisson & Poisson & Sharper, may over-iterate \\
 Total Variation & Iterative, variational & General & Blocky, no ringing \\
-Wiener + TV & Hybrid & Gaussian & Best compromise \\
+Unsupervised Wiener & Automatic Wiener & Gaussian & Efficient, automated regularisation \\
 \bottomrule
 \end{tabular}
 \end{center}
