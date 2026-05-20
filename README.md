@@ -1,16 +1,18 @@
-# Computer Vision Project
+# Nintendo DSi Computer Vision Simulator
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+This project is a desktop computer vision suite that simulates the classic Nintendo DSi dual-screen interface. Built with Pygame, OpenCV, and NumPy for a 4th year computer vision course, it encapsulates various image processing algorithms into interactive "DSi applications".
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Project Scope and Modules
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+The simulator provides a cohesive, event-driven GUI mimicking the Nintendo DSi. The top screen displays animated icons and application titles, while the bottom screen offers a horizontally scrolling carousel to navigate and launch different computer vision tools:
+
+- **Barcode / QR Scanner**: Detects and decodes 1-D barcodes and QR codes from still images using gradient analysis, morphological operations, and `pyzbar` with OpenCV fallback logic.
+- **Document Scanner**: Automatically detects document quadrilaterals in unconstrained images and applies perspective warping to produce flat, scanned outputs, utilizing Canny edges and Douglas-Peucker approximation.
+- **Filters (Instagram-style)**: A modular pipeline for stacking linear convolutions, non-linear filters (e.g., Bilateral, Median), color space transformations (e.g., HSV/LAB adjustments, Sepia), and special effects (e.g., Vignette, Oil Painting).
+- **License Plate Deblurring**: Restores motion-blurred license plates by estimating the Point Spread Function (PSF) in the frequency domain and applying an unsupervised Wiener deconvolution, culminating in OCR extraction via EasyOCR.
 
 ## Run
 
