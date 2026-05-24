@@ -1,16 +1,22 @@
-# Computer Vision Project
+# Computer Vision Project - DSi Simulator
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+A comprehensive desktop computer vision suite integrated into a Nintendo DSi XL hardware shell simulation. Built with Pygame, OpenCV, and NumPy for a 4th-year computer vision course, this project combines multiple image processing capabilities into a single, cohesive, dual-screen experience.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Project Scope & Included Modules
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+The project serves as a synthesis of various computer vision techniques wrapped in an engaging, event-driven Nintendo DSi emulator-like interface. The top screen is used for main application visualization, while the bottom screen acts as a carousel or control panel.
+
+The suite currently includes the following core applications:
+
+- **Barcode / QR Scanner**: Image-based decoding combining a from-scratch gradient analysis and morphological approach with OpenCV/pyzbar fallback logic for robust localization and payload extraction.
+- **Document Scanner**: Automatic document boundary detection using Canny edge detection and contour approximation, followed by perspective transform geometric correction to produce flat scans from angled photos.
+- **Instagram-Style Filters**: A modular image filtering system supporting custom 2D convolutions, non-linear smoothing, color-space transformations, and special effects, allowing filters to be stacked into interactive pipelines.
+- **License Plate Deblurring**: Fast, frequency-domain deconvolution pipeline. It uses unsupervised Wiener restoration to estimate motion Point Spread Functions (PSF) and automatically handle noise without manual regularisation parameter tuning. It culminates with OCR (EasyOCR) to read the restored license plate text.
+
+*(Note: The previously included Scene Stitcher module has been permanently removed from the project.)*
 
 ## Run
 
