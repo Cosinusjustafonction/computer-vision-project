@@ -13,7 +13,7 @@ import cv2
 import os
 from . import utils
 import threading
-from skimage.restoration import denoise_tv_chambolle
+from skimage.restoration import unsupervised_wiener
 from skimage.metrics import structural_similarity as _ssim
 
 # Lazy easyocr reader (loaded once on first use to avoid startup delay)
@@ -87,35 +87,6 @@ def _make_motion_psf(length: int, angle: float, kernel_size=None):
     return psf / total if total > 0 else psf
 
 
-def _psf_to_otf(psf, shape):
-    h, w = shape
-    ph, pw = psf.shape
-    padded = np.zeros((h, w), dtype=np.float64)
-    r_off, c_off = -(ph // 2), -(pw // 2)
-    for r in range(ph):
-        for c in range(pw):
-            pr = (r + r_off) % h
-            pc = (c + c_off) % w
-            padded[pr, pc] += psf[r, c]
-    return np.fft.fft2(padded)
-
-
-def _wiener_channel(channel, psf, K):
-    psf_n = psf / psf.sum()
-    H     = _psf_to_otf(psf_n, channel.shape)
-    Y     = np.fft.fft2(channel.astype(np.float64))
-    H_c   = np.conj(H)
-    W     = H_c / (np.abs(H) ** 2 + K)
-    return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
-
-
-def _tv_denoise(channel, weight=0.08):
-    """Total Variation denoising — removes ringing artifacts from Wiener."""
-    return denoise_tv_chambolle(
-        channel.astype(np.float64), weight=weight
-    ).astype(np.float32)
-
-
 def _laplacian_var(channel):
     """Laplacian variance — classic sharpness metric."""
     u8 = (np.clip(channel, 0, 1) * 255).astype(np.uint8)
@@ -136,20 +107,6 @@ def _quality_score(restored, original):
     gain = (lap_r - lap_o) / (lap_o + 1e-6)
     gain = max(0.0, min(gain, 0.5))
     return ssim_val * (1.0 + gain)
-
-
-def _best_K_wiener(channel, psf, candidates=(3e-2, 5e-2, 0.08, 0.1, 0.15, 0.2)):
-    """Try K values, pick the one with best SSIM-based quality after TV denoising."""
-    best_K = candidates[len(candidates) // 2]
-    best_q = -1.0
-    for K in candidates:
-        out = _wiener_channel(channel, psf, K)
-        out = _tv_denoise(out, weight=0.10)
-        q   = _quality_score(out, channel)
-        if q > best_q:
-            best_q = q
-            best_K = K
-    return best_K
 
 
 def _enhance_simple(channel_f32):
@@ -207,7 +164,7 @@ def _estimate_angle_fft(gray):
 def _estimate_psf_auto(gray):
     """
     Estimate blur length and angle by grid-searching over candidate lengths.
-    Uses Wiener + TV denoising with SSIM-based quality scoring.
+    Uses unsupervised_wiener with SSIM-based quality scoring.
     Max length capped at 25 px to avoid catastrophic over-estimation.
     """
     angle = _estimate_angle_fft(gray)
@@ -217,9 +174,7 @@ def _estimate_psf_auto(gray):
     # Coarse search (capped at 25)
     for L in range(5, 26, 4):
         psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1, 0.15))
-        out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
+        out, _ = unsupervised_wiener(gray, psf)
         q   = _quality_score(out, gray)
         if q > best_q:
             best_q = q
@@ -227,9 +182,7 @@ def _estimate_psf_auto(gray):
     # Fine search around best
     for L in range(max(3, best_L - 3), min(26, best_L + 4)):
         psf = _make_motion_psf(L, angle)
-        K   = _best_K_wiener(gray, psf, candidates=(3e-2, 5e-2, 0.1))
-        out = _wiener_channel(gray, psf, K)
-        out = _tv_denoise(out, weight=0.10)
+        out, _ = unsupervised_wiener(gray, psf)
         q   = _quality_score(out, gray)
         if q > best_q:
             best_q = q
@@ -486,7 +439,7 @@ class LicenseUI:
         else:
             L   = int(self._sl_L.value)
             ang = float(self._sl_ang.value)
-        K   = float(self._sl_K.value)
+
         psf = _make_motion_psf(L, ang)
         self.psf = psf
 
@@ -497,14 +450,7 @@ class LicenseUI:
             ycrcb   = cv2.cvtColor(img_u8, cv2.COLOR_RGB2YCrCb).astype(np.float32)
             Y       = ycrcb[:, :, 0] / 255.0
 
-            if self.auto_mode:
-                best_K = _best_K_wiener(Y, psf)
-                K      = best_K
-                self._sl_K.value = K
-
-            # Wiener + TV pipeline
-            Y_rest = _wiener_channel(Y, psf, K)
-            Y_rest = _tv_denoise(Y_rest, weight=0.10)
+            Y_rest, _ = unsupervised_wiener(Y, psf)
 
             # SSIM-guided blending: prevent catastrophic artifacts
             ssim_val = _ssim(Y_rest, Y, data_range=1.0)
@@ -525,12 +471,8 @@ class LicenseUI:
             self.restored = restored_rgb.astype(np.float32) / 255.0
         else:
             ch = self.image_orig
-            if self.auto_mode:
-                best_K = _best_K_wiener(ch, psf)
-                K      = best_K
-                self._sl_K.value = K
-            out = _wiener_channel(ch, psf, K)
-            out = _tv_denoise(out, weight=0.10)
+
+            out, _ = unsupervised_wiener(ch, psf)
 
             # SSIM-guided blending
             ssim_val = _ssim(out, ch, data_range=1.0)
@@ -545,7 +487,7 @@ class LicenseUI:
                 out = _unsharp(out, strength=0.3)
             self.restored = out
 
-        self.status = f"Done  L={L} θ={ang:.0f}°  K={K:.1e}  SSIM={ssim_val:.2f}"
+        self.status = f"Done  L={L} θ={ang:.0f}°  SSIM={ssim_val:.2f}"
         self.save_status = ""
         # Reset OCR when a new deblur is done
         self.ocr_text   = ""
