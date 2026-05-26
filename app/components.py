@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -53,8 +52,9 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
 
     selected_index = int(round(carousel_position)) % len(apps)
 
-    # --- title / reading box ---
-    title_box = pygame.Rect(bot_rect.left + 100, bot_rect.top + 40, bot_rect.width - 200, 70)
+    # --- top screen content (title box and large icon) ---
+    # Title / reading box
+    title_box = pygame.Rect(top_rect.left + 100, top_rect.top + 40, top_rect.width - 200, 70)
     pygame.draw.rect(surface, "white", title_box, border_radius=10)
     pygame.draw.rect(surface, (60, 60, 60), title_box, 3, border_radius=10)
 
@@ -64,7 +64,7 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     title_text_rect = title_text.get_rect(center=title_box.center)
     surface.blit(title_text, title_text_rect)
 
-    # --- triangle pointer ---
+    # Triangle pointer
     cx = title_box.centerx
     py = title_box.bottom
     pygame.draw.polygon(surface, "white",
@@ -72,8 +72,13 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     pygame.draw.lines(surface, (60, 60, 60), False,
                       [(cx - 14, py - 1), (cx, py + 18), (cx + 14, py - 1)], 3)
 
-    # --- icon carousel ---
-    carousel_top = bot_rect.top + 250
+    # Large animated icon in the center of the top screen
+    sel_app = apps[selected_index]
+    top_icon_rect = sel_app["icon_big"].get_rect(center=(top_rect.centerx, top_rect.top + 240))
+    surface.blit(sel_app["icon_big"], top_icon_rect)
+
+    # --- icon carousel (bottom screen) ---
+    carousel_top = bot_rect.top + 150
     viewport = pygame.Rect(bot_rect.left, carousel_top - 30, bot_rect.width, SEL_SIZE + START_PAD * 2 + START_LABEL_H + 30)
     center_x = viewport.centerx
     icon_center_y = carousel_top + ICON_SIZE // 2

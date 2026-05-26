@@ -10,7 +10,13 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 - **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
 - **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, and OCR.
+
+## Scope of the DSi Simulator
+
+The project serves as a comprehensive suite of computer vision tools packaged into a fun, nostalgic user interface mimicking the Nintendo DSi XL hardware shell.
+
+The simulator features a dual-screen design with a home carousel to select among the four core image-processing applications. The system implements a robust event-driven architecture using Pygame, isolating UI rendering from heavy computer vision operations, enabling modular integration of real-time image processing directly into the desktop application.
 
 ## Run
 
