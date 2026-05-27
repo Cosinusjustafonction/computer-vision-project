@@ -11,11 +11,11 @@ pygame.init()
 # ── Shell layout constants ──────────────────────────────────────────────────
 WIN_W, WIN_H = 1000, 1000
 SHELL_OVERFLOW = 60          # body extends this far past each window edge
-SHELL_COL      = (109, 26, 42)
-SHELL_DARK     = (75, 15, 28)
-SHELL_MID      = (130, 40, 58)
+SHELL_COL      = (0, 0, 0)
+SHELL_DARK     = (20, 20, 20)
+SHELL_MID      = (40, 40, 40)
 SHELL_SHAD     = (50, 8, 18)
-BG_COL         = (18, 12, 18)
+BG_COL         = (255, 255, 255)
 BEZEL_COL      = (18, 12, 18)
 BTN_ABXY       = (200, 200, 210)
 BTN_DPAD       = (28, 22, 35)

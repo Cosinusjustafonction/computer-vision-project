@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -99,30 +98,12 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     sel_box = pygame.Rect(0, 0, SEL_SIZE, SEL_SIZE)
     sel_box.center = (round(sel_x), icon_center_y)
 
-    # START frame (pink surround)
-    frame = pygame.Rect(
-        sel_box.left - START_PAD,
-        sel_box.top - START_PAD,
-        sel_box.width + START_PAD * 2,
-        sel_box.height + START_PAD * 2 + START_LABEL_H,
-    )
-    pygame.draw.rect(surface, (255, 20, 147), frame, border_radius=14)
-    pygame.draw.rect(surface, (200, 0, 100), frame, 4, border_radius=14)
-
     # inner white icon box
     pygame.draw.rect(surface, "white", sel_box, border_radius=10)
-    pygame.draw.rect(surface, (255, 20, 147), sel_box, 4, border_radius=10)
+    pygame.draw.rect(surface, (80, 80, 80), sel_box, 4, border_radius=10)
 
     sel_app = apps[selected_index]
     sel_img_rect = sel_app["icon_big"].get_rect(center=sel_box.center)
     surface.blit(sel_app["icon_big"], sel_img_rect)
-
-    # START text
-    start_font = pygame.font.SysFont("arial", 26, bold=True)
-    start_text = start_font.render("START", True, "white")
-    start_rect = start_text.get_rect(
-        center=(frame.centerx, frame.bottom - START_LABEL_H // 2)
-    )
-    surface.blit(start_text, start_rect)
 
     surface.set_clip(old_clip)
