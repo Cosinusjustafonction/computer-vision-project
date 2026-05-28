@@ -7,7 +7,7 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
+
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -46,7 +46,7 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     pygame.draw.rect(surface, "white", top_rect)
 
     # --- bottom screen background ---
-    pygame.draw.rect(surface, (230, 230, 230), bot_rect)
+    pygame.draw.rect(surface, (245, 245, 245), bot_rect)
 
     if not apps:
         return
