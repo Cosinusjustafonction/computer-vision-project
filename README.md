@@ -1,67 +1,29 @@
-# Computer Vision Project
+# DSi Simulator Computer Vision Project
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+Welcome to the DSi Simulator Computer Vision Project! This application is a Nintendo DSi XL hardware shell simulation implemented using Pygame, featuring multiple interactive computer vision applications.
 
-**Team:** Windmakers  
-**Author:** Ilyass El Mesbahi
+## Project Scope
+This project serves as an interactive platform for exploring various image processing techniques within a retro-styled dual-screen interface. It cleanly separates Pygame rendering logic from core computer vision processing pipelines.
 
-## Included modules
+## Computer Vision Applications
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+The simulator features the following core computer vision applications:
 
-## Run
+1.  **License Plate Deblurring**: Restores images degraded by linear motion blur using unsupervised Wiener deconvolution in the frequency domain. It automatically estimates the point spread function (PSF) and utilizes SSIM as a fallback mechanism to prevent restoration artifacts.
+2.  **Document Scanner**: Detects paper documents in images and rectifies perspective distortion to produce a flat, top-down view using edge detection, contour analysis, and perspective projection.
+3.  **Instagram-Style Filters**: Applies various color transformations, spatial filtering, and stylistic effects (like Clarendon or Gingham) using point operations, Look-Up Tables (LUTs), and spatial convolutions.
+4.  **Barcode and QR Code Scanner**: Detects and decodes 1D barcodes and 2D QR codes using grayscale conversion and structural pattern matching, with robust error handling.
 
-Install the main dependencies:
+## Running the Application
+Ensure you have the required dependencies installed (see `requirements.txt` or install manually: `pygame`, `opencv-python`, `numpy`, `scikit-image`, `pyzbar`, `easyocr`, `Pillow`, `imutils`).
 
-```bash
-pip install pygame opencv-python numpy scikit-image pyzbar easyocr Pillow imutils
-```
-
-Launch the desktop app:
-
+Run the main application:
 ```bash
 python mainpage.py
 ```
 
-Run the standalone document scan demo:
-
-```bash
-python scripts/document_scanner.py
-```
-
-Controls in the desktop app:
-
-- `Left` / `Right` to move in the home carousel
-- `Enter` to open the selected module
-- `Esc` to return to the home screen
-
-## Structure
-
-```text
-mainpage.py       # desktop entry point
-app/              # application modules and shared helpers
-assets/           # icons used by the carousel
-sample_images/    # local test images used by the app and scripts
-scripts/          # standalone experiment scripts
-notebooks/        # notebook prototypes and experiments
-reports/          # LaTeX reports and compiled PDFs
-```
-
-## Notes
-
-- EasyOCR downloads its model files on first use into `~/.EasyOCR/`.
-- `pyzbar` requires `zbar` on the host system. On macOS: `brew install zbar`.
-- The deblurring module includes conservative fallback logic for difficult real-world images to avoid unstable restorations.
-
 ## Reports
+Detailed mathematical reports (in LaTeX format) for each application, along with a final synthesis report by Ilyass El Mesbahi, are available in the `reports/` directory.
 
-Compiled PDFs are stored in `reports/`. To rebuild the main report:
-
-```bash
-cd reports
-pdflatex full_project_report.tex
-pdflatex full_project_report.tex
-```
+## Author
+Ilyass El Mesbahi
