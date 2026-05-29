@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -42,8 +41,8 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     if bot_rect is None:
         bot_rect = pygame.Rect(100, 500, 800, 500)
 
-    # --- top screen placeholder ---
-    pygame.draw.rect(surface, "white", top_rect)
+    # --- top screen background ---
+    pygame.draw.rect(surface, (210, 210, 215), top_rect)
 
     # --- bottom screen background ---
     pygame.draw.rect(surface, (230, 230, 230), bot_rect)
@@ -52,28 +51,33 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
         return
 
     selected_index = int(round(carousel_position)) % len(apps)
+    sel_app = apps[selected_index]
 
-    # --- title / reading box ---
-    title_box = pygame.Rect(bot_rect.left + 100, bot_rect.top + 40, bot_rect.width - 200, 70)
-    pygame.draw.rect(surface, "white", title_box, border_radius=10)
-    pygame.draw.rect(surface, (60, 60, 60), title_box, 3, border_radius=10)
+    # --- top screen content (Icon + Title) ---
+    top_icon_size = 200
+    top_icon_y = top_rect.centery - 40
+    try:
+        big_img = pygame.transform.smoothscale(sel_app["icon_big"], (top_icon_size, top_icon_size))
+    except Exception:
+        big_img = sel_app["icon_big"]
 
-    app_title = apps[selected_index]["name"]
-    title_font = pygame.font.SysFont("arial", 36)
-    title_text = title_font.render(app_title, True, "black")
+    img_rect = big_img.get_rect(center=(top_rect.centerx, top_icon_y))
+    surface.blit(big_img, img_rect)
+
+    # Title box below icon on top screen
+    title_box = pygame.Rect(top_rect.left + 150, top_icon_y + top_icon_size // 2 + 20, top_rect.width - 300, 60)
+    pygame.draw.rect(surface, "white", title_box, border_radius=15)
+    pygame.draw.rect(surface, (180, 180, 190), title_box, 3, border_radius=15)
+
+    app_title = sel_app["name"]
+    title_font = pygame.font.SysFont("arial", 32, bold=True)
+    title_text = title_font.render(app_title, True, (60, 60, 70))
     title_text_rect = title_text.get_rect(center=title_box.center)
     surface.blit(title_text, title_text_rect)
 
-    # --- triangle pointer ---
-    cx = title_box.centerx
-    py = title_box.bottom
-    pygame.draw.polygon(surface, "white",
-                        [(cx - 14, py - 1), (cx + 14, py - 1), (cx, py + 18)])
-    pygame.draw.lines(surface, (60, 60, 60), False,
-                      [(cx - 14, py - 1), (cx, py + 18), (cx + 14, py - 1)], 3)
 
     # --- icon carousel ---
-    carousel_top = bot_rect.top + 250
+    carousel_top = bot_rect.top + (bot_rect.height - SEL_SIZE - START_PAD*2 - START_LABEL_H) // 2
     viewport = pygame.Rect(bot_rect.left, carousel_top - 30, bot_rect.width, SEL_SIZE + START_PAD * 2 + START_LABEL_H + 30)
     center_x = viewport.centerx
     icon_center_y = carousel_top + ICON_SIZE // 2

@@ -506,4 +506,10 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 
 This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
 
+
+\section{Medical Radiomics \& Explainability Extension}
+
+While the core modules focus on classical image processing and OCR, an advanced extension explores deep learning for medical image analysis. Using a fine-tuned DenseNet121 architecture, the system performs multi-label disease classification on the NIH ChestX-ray14 dataset.
+
+Crucially, the module implements \textbf{Grad-CAM} (Gradient-weighted Class Activation Mapping) to provide visual explainability. By tracing the gradients of a predicted pathology back to the final convolutional feature maps, the system generates a heatmap localising the clinical features that drove the prediction. This integration bridges the gap between opaque deep learning models and the requirement for interpretability in computer vision applications.
 \end{document}
