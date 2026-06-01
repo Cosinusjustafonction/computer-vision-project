@@ -336,17 +336,9 @@ The minimum-mean-square-error estimator in the frequency domain:
 \]
 where $Y = \mathcal{F}\{y\}$ is the blurred image spectrum and $K = \sigma_n^2 / \sigma_x^2$ is the noise-to-signal power ratio. In practice $K$ is treated as a tuneable regularisation parameter.
 
-\subsubsection{Best-$K$ Selection}
+\subsubsection{Unsupervised Wiener Filter}
 
-The function \texttt{\_best\_K\_wiener(channel, psf, candidates)} tests $K \in \{0.03, 0.05, 0.08, 0.10, 0.15, 0.20\}$ and selects the value maximising the quality score (Section~\ref{sec:quality}).
-
-\subsubsection{Total Variation Post-Processing}
-
-The Chambolle TV denoising algorithm minimises:
-\[
-\min_u \; \frac{1}{2}\|u - f\|_2^2 + \lambda \int |\nabla u|\,dx\,dy
-\]
-with weight $\lambda = 0.10$, removing Gibbs ringing while preserving edges.
+Instead of manually tuning the regularisation parameter $K$, the implementation uses \texttt{unsupervised\_wiener} from \texttt{skimage.restoration}, which estimates the balance between noise and image variance automatically, streamlining the deconvolution process and avoiding costly grid-search optimization.
 
 \subsubsection{Automatic PSF Estimation}
 
@@ -359,7 +351,7 @@ with weight $\lambda = 0.10$, removing Gibbs ringing while preserving edges.
 \end{enumerate}
 
 \paragraph{Length via Grid Search.}
-Coarse $L \in \{5, 9, 13, \ldots, 25\}$, then fine search $\pm 3$ around best. Each candidate is evaluated by Wiener deconvolution with the best $K$, followed by the quality score.
+Coarse $L \in \{5, 9, 13, \ldots, 25\}$, then fine search $\pm 3$ around best. Each candidate is evaluated by unsupervised Wiener deconvolution, followed by the quality score.
 
 \subsubsection{Quality Scoring}
 \label{sec:quality}
@@ -446,6 +438,27 @@ p(t+\Delta t) = p(t) + v \cdot \Delta t \cdot \bigl(p_{\text{target}} - p(t)\big
 Each icon's $x$-coordinate is: $x_i = x_{\text{centre}} + (i - p) \times 200$, producing smooth sliding.
 
 %=============================================================================
+\section{Medical Radiomics (Jupyter)}
+%=============================================================================
+
+\subsection{DenseNet121 Multi-Label Classification}
+To expand the project's scope into the medical domain, a separate module implemented as a Jupyter Notebook (\texttt{notebook8ed78bc82c.ipynb}) classifies chest X-rays from the NIH ChestX-ray14 dataset into 14 distinct pathologies. The architecture is a DenseNet121 model fine-tuned using Binary Cross-Entropy (BCE) with Logits loss:
+\[
+\mathcal{L}(y, \hat{y}) = -\frac{1}{C} \sum_{c=1}^{C} \left[ y_c \log(\sigma(\hat{y}_c)) + (1 - y_c) \log(1 - \sigma(\hat{y}_c)) \right]
+\]
+
+\subsection{Explainability via Grad-CAM}
+Gradient-weighted Class Activation Mapping (Grad-CAM) is used to interpret model predictions by computing the gradient of a target class score $y^c$ with respect to the last convolutional feature map activations $A^k$. The channel weights are defined by global average pooling:
+\[
+\alpha_k^c = \frac{1}{Z} \sum_{i} \sum_{j} \frac{\partial y^c}{\partial A_{ij}^k}
+\]
+The localization map is generated as:
+\[
+L^c_{\text{Grad-CAM}} = \text{ReLU} \left( \sum_{k} \alpha_k^c A^k \right)
+\]
+This ensures that only features having a positive influence on the pathology classification are highlighted.
+
+%=============================================================================
 \section{Event-Driven Architecture}
 %=============================================================================
 
@@ -491,7 +504,6 @@ Canny edges & cameraUI, licenseUI & $|\nabla I| > \tau_{\text{hi}} \Rightarrow$ 
 Hough transform & cameraUI & $\rho = x\cos\theta + y\sin\theta$ \\
 Otsu threshold & cameraUI & $\tau^* = \arg\min \sigma_w^2(\tau)$ \\
 Convolution & filterUI, utils & $(I*K)(x,y) = \sum\sum I \cdot K$ \\
-TV denoising & licenseUI & $\min \frac{1}{2}\|u-f\|^2 + \lambda\|\nabla u\|_1$ \\
 CLAHE & multiple & Clip-limited adaptive histogram eq. \\
 Bilateral filter & cameraUI, licenseUI & $I_p' = \frac{\sum_q G_s(\|p-q\|)\,G_r(|I_p-I_q|)\,I_q}{\sum_q \cdots}$ \\
 Sepia transform & utils & $\mathbf{I}' = \mathbf{S}\,\mathbf{I}$, $\mathbf{S}\in\mathbb{R}^{3\times3}$ \\
