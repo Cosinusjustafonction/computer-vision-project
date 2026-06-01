@@ -10,7 +10,8 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 - **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
 - **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, SSIM-guided blending, and OCR.
+- **Medical Radiomics (Jupyter)**: Multi-label disease classification with a fine-tuned DenseNet121 model and Grad-CAM explainability for the NIH ChestX-ray14 dataset.
 
 ## Run
 
@@ -50,11 +51,16 @@ notebooks/        # notebook prototypes and experiments
 reports/          # LaTeX reports and compiled PDFs
 ```
 
+## Scope
+
+This project simulates a Nintendo DSi interface acting as a launcher for a suite of computer vision applications. The UI features an animated, horizontally scrolling carousel in the bottom screen and application previews in the top screen. The computer vision modules are entirely custom-built or heavily leverage underlying tools like OpenCV and PyTorch to deliver end-to-end processing pipelines encompassing enhancement, detection, correction, deblurring, and classification.
+
 ## Notes
 
 - EasyOCR downloads its model files on first use into `~/.EasyOCR/`.
 - `pyzbar` requires `zbar` on the host system. On macOS: `brew install zbar`.
 - The deblurring module includes conservative fallback logic for difficult real-world images to avoid unstable restorations.
+- The Medical Radiomics module is available as a Jupyter Notebook in the `notebooks/` directory.
 
 ## Reports
 

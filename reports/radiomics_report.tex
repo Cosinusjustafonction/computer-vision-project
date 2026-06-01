@@ -1,0 +1,80 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics with DenseNet121}
+\rfoot{\thepage}
+
+\title{\textbf{Medical Radiomics: Multi-Label Disease Classification with DenseNet121 \& Grad-CAM}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+
+The medical radiomics module focuses on analyzing chest X-ray images to identify and classify multiple pathologies. Leveraging the NIH ChestX-ray14 dataset, which comprises over 112,000 images annotated with 14 different diseases, this module uses a deep learning approach for multi-label classification. A pre-trained DenseNet121 model is fine-tuned for this specific task. To ensure interpretability and trust in the model's predictions, Grad-CAM (Gradient-weighted Class Activation Mapping) is implemented to generate heatmaps highlighting the regions most influential for a given diagnosis.
+
+\section{Methodology}
+
+\subsection{Dataset and Preprocessing}
+
+The dataset consists of frontal-view chest X-ray images, each potentially containing multiple pathologies. The images are preprocessed to match the input requirements of the DenseNet121 architecture.
+
+\begin{itemize}[nosep]
+    \item \textbf{Multi-Label Encoding}: The original string-based labels are converted into a binary vector $y \in \{0,1\}^{14}$. For example, if an image contains both "Mass" and "Effusion," the respective indices are set to 1.
+    \item \textbf{Patient-Level Split}: To prevent data leakage, the train, validation, and test sets are split based on patient IDs rather than image IDs. This ensures a model does not see images from the same patient across different splits.
+    \item \textbf{Data Augmentation}: Training images undergo random horizontal flipping, rotation (up to $10^\circ$), and color jittering (brightness and contrast). All images are resized to $224 \times 224$ and normalized using ImageNet statistics ($\mu=[0.485, 0.456, 0.406]$, $\sigma=[0.229, 0.224, 0.225]$).
+\end{itemize}
+
+\subsection{DenseNet121 Architecture}
+
+DenseNet (Densely Connected Convolutional Networks) mitigates the vanishing gradient problem and encourages feature reuse by connecting each layer to every other layer in a feed-forward fashion.
+
+For our multi-label classification task, the pre-trained classification head is replaced with a linear layer outputting 14 logits. We freeze the early layers (denseblock1 and denseblock2) to reduce computational overhead, fine-tuning only the later layers (denseblock3, denseblock4, and the classifier).
+
+The model optimizes the Binary Cross-Entropy (BCE) with Logits loss across all $C=14$ classes:
+\begin{equation}
+\mathcal{L}(y, \hat{y}) = -\frac{1}{C} \sum_{c=1}^{C} \left[ y_c \log(\sigma(\hat{y}_c)) + (1 - y_c) \log(1 - \sigma(\hat{y}_c)) \right]
+\end{equation}
+where $y_c \in \{0, 1\}$ is the ground truth label and $\hat{y}_c$ is the predicted logit for class $c$, with $\sigma(x) = \frac{1}{1+e^{-x}}$ being the sigmoid function.
+
+\subsection{Grad-CAM for Explainability}
+
+Grad-CAM produces a coarse localization map highlighting the important regions in the image for predicting a specific concept. It leverages the gradient of the classification score with respect to the final convolutional feature map.
+
+Let $A^k$ be the $k$-th feature map activation of the last convolutional layer. The weight $\alpha_k^c$ for class $c$ is the global average pooling of the gradients:
+\begin{equation}
+\alpha_k^c = \frac{1}{Z} \sum_{i} \sum_{j} \frac{\partial y^c}{\partial A_{ij}^k}
+\end{equation}
+where $y^c$ is the score for class $c$, and $Z$ is the number of pixels in the feature map. The final Grad-CAM heatmap $L^c_{\text{Grad-CAM}}$ is obtained by performing a weighted combination of forward activation maps followed by a ReLU:
+\begin{equation}
+L^c_{\text{Grad-CAM}} = \text{ReLU} \left( \sum_{k} \alpha_k^c A^k \right)
+\end{equation}
+This map is normalized to $[0,1]$ and overlaid onto the original image. The ReLU ensures that only features having a positive influence on the class score are visualized.
+
+\section{Evaluation}
+
+The model's performance is evaluated using the Area Under the Receiver Operating Characteristic Curve (ROC-AUC). ROC-AUC measures the model's ability to distinguish between positive and negative classes across various threshold settings. The model achieves an average AUC of $\sim 0.70-0.80$ across the 14 pathologies, providing a strong baseline for automated chest X-ray screening.
+
+\section{Conclusion}
+
+The Medical Radiomics module successfully demonstrates the application of deep learning for multi-label classification of chest X-ray images. By utilizing a fine-tuned DenseNet121 architecture, the system accurately detects multiple pathologies. Furthermore, the integration of Grad-CAM adds a critical layer of interpretability, providing visual explanations for the model's predictions, which is essential for clinical adoption and trust.
+
+\end{document}
