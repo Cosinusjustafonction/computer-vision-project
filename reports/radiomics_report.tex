@@ -1,0 +1,61 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{float}
+
+\titlespacing*{\section}{0pt}{1.8ex plus .3ex minus .3ex}{1.0ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex minus .2ex}{0.6ex plus .2ex}
+\titlespacing*{\subsubsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .1ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Computer Vision Platform}
+\rfoot{\thepage}
+
+\begin{document}
+
+\title{Multi-Label Disease Classification \\ \large NIH ChestX-ray14 with DenseNet121 \& Grad-CAM}
+\author{Ilyass El Mesbahi}
+\date{}
+
+\maketitle
+
+\section{Introduction}
+Medical radiomics involves extracting high-dimensional data from medical images to aid diagnosis. This report details the methodology for multi-label classification of 14 pathologies using the NIH ChestX-ray14 dataset, employing a fine-tuned DenseNet121 architecture. Furthermore, Grad-CAM is utilized to provide spatial explainability for the model's predictions.
+
+\section{Methodology}
+
+\subsection{Data Preprocessing}
+The NIH ChestX-ray14 dataset provides a massive collection of chest X-rays. Each image may have zero, one, or multiple associated pathology labels. These labels are multi-hot encoded into a vector $y \in \{0, 1\}^{14}$. The dataset is split into training, validation, and test subsets to avoid data leakage. Images are resized, normalized to match ImageNet statistics, and augmented to ensure robustness.
+
+\subsection{DenseNet121 Architecture}
+DenseNet121 is selected for its parameter efficiency and ability to mitigate the vanishing gradient problem through dense connectivity. Each layer $l$ receives feature maps from all preceding layers:
+$$ x_l = H_l([x_0, x_1, \dots, x_{l-1}]) $$
+For multi-label classification, the fully connected layer is modified to output 14 logits.
+
+\subsection{Loss Function and Training}
+Since diseases are not mutually exclusive, the model uses Binary Cross-Entropy (BCE) with Logits Loss applied independently to each class $i$:
+$$ L = -\frac{1}{14} \sum_{i=1}^{14} \left[ y_i \log(\sigma(\hat{y}_i)) + (1 - y_i) \log(1 - \sigma(\hat{y}_i)) \right] $$
+where $\hat{y}_i$ is the raw logit output and $\sigma(\cdot)$ is the sigmoid function. Mixed precision training is utilized to accelerate convergence and reduce memory footprint. Evaluation is driven by the Area Under the Receiver Operating Characteristic Curve (ROC-AUC) for each class.
+
+\section{Explainability with Grad-CAM}
+Grad-CAM (Gradient-weighted Class Activation Mapping) produces coarse localization maps highlighting the critical regions in the image used for predicting a specific concept.
+For a specific class $c$, the gradient of the score $y^c$ with respect to the feature map activations $A^k$ of the final convolutional layer is computed. These gradients are globally average-pooled to obtain importance weights $\alpha_k^c$:
+$$ \alpha_k^c = \frac{1}{Z} \sum_i \sum_j \frac{\partial y^c}{\partial A_{i,j}^k} $$
+The final heatmap is a weighted combination of forward activation maps followed by a ReLU:
+$$ L_{\text{Grad-CAM}}^c = \text{ReLU} \left( \sum_k \alpha_k^c A^k \right) $$
+
+\section{Conclusion}
+The pipeline effectively processes the NIH ChestX-ray14 dataset, leveraging DenseNet121 for strong predictive performance in a multi-label setting. Grad-CAM successfully provides visual explainability, enhancing interpretability for clinical radiomics applications.
+
+\end{document}

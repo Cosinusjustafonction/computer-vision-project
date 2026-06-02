@@ -7,7 +7,6 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
 ]
 
 ICON_SIZE = 130          # side icon box size
@@ -42,7 +41,7 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     if bot_rect is None:
         bot_rect = pygame.Rect(100, 500, 800, 500)
 
-    # --- top screen placeholder ---
+    # --- top screen background ---
     pygame.draw.rect(surface, "white", top_rect)
 
     # --- bottom screen background ---
@@ -53,8 +52,12 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
 
     selected_index = int(round(carousel_position)) % len(apps)
 
+    # ==========================
+    # --- TOP SCREEN CONTENT ---
+    # ==========================
+
     # --- title / reading box ---
-    title_box = pygame.Rect(bot_rect.left + 100, bot_rect.top + 40, bot_rect.width - 200, 70)
+    title_box = pygame.Rect(top_rect.left + 100, top_rect.top + 40, top_rect.width - 200, 70)
     pygame.draw.rect(surface, "white", title_box, border_radius=10)
     pygame.draw.rect(surface, (60, 60, 60), title_box, 3, border_radius=10)
 
@@ -64,40 +67,9 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
     title_text_rect = title_text.get_rect(center=title_box.center)
     surface.blit(title_text, title_text_rect)
 
-    # --- triangle pointer ---
-    cx = title_box.centerx
-    py = title_box.bottom
-    pygame.draw.polygon(surface, "white",
-                        [(cx - 14, py - 1), (cx + 14, py - 1), (cx, py + 18)])
-    pygame.draw.lines(surface, (60, 60, 60), False,
-                      [(cx - 14, py - 1), (cx, py + 18), (cx + 14, py - 1)], 3)
-
-    # --- icon carousel ---
-    carousel_top = bot_rect.top + 250
-    viewport = pygame.Rect(bot_rect.left, carousel_top - 30, bot_rect.width, SEL_SIZE + START_PAD * 2 + START_LABEL_H + 30)
-    center_x = viewport.centerx
-    icon_center_y = carousel_top + ICON_SIZE // 2
-
-    old_clip = surface.get_clip()
-    surface.set_clip(viewport)
-
-    base = math.floor(carousel_position)
-    for i in range(base - 4, base + 5):
-        if i == int(round(carousel_position)):
-            continue  # draw selected on top later
-        app = apps[i % len(apps)]
-        x = center_x + (i - carousel_position) * STEP
-        box = pygame.Rect(0, 0, ICON_SIZE, ICON_SIZE)
-        box.center = (round(x), icon_center_y)
-        pygame.draw.rect(surface, "white", box, border_radius=10)
-        pygame.draw.rect(surface, (80, 80, 80), box, 2, border_radius=10)
-        img_rect = app["icon_small"].get_rect(center=box.center)
-        surface.blit(app["icon_small"], img_rect)
-
-    # --- selected icon with START overlay ---
-    sel_x = center_x + (int(round(carousel_position)) - carousel_position) * STEP
+    # --- selected icon with START overlay (on TOP screen) ---
     sel_box = pygame.Rect(0, 0, SEL_SIZE, SEL_SIZE)
-    sel_box.center = (round(sel_x), icon_center_y)
+    sel_box.center = (top_rect.centerx, top_rect.top + 250)
 
     # START frame (pink surround)
     frame = pygame.Rect(
@@ -124,5 +96,47 @@ def draw_home_scren(surface, apps, carousel_position, top_rect=None, bot_rect=No
         center=(frame.centerx, frame.bottom - START_LABEL_H // 2)
     )
     surface.blit(start_text, start_rect)
+
+
+    # =============================
+    # --- BOTTOM SCREEN CONTENT ---
+    # =============================
+
+    # --- icon carousel ---
+    carousel_top = bot_rect.top + 180
+    viewport = pygame.Rect(bot_rect.left, carousel_top - 30, bot_rect.width, ICON_SIZE + 60)
+    center_x = viewport.centerx
+    icon_center_y = carousel_top + ICON_SIZE // 2
+
+    old_clip = surface.get_clip()
+    surface.set_clip(viewport)
+
+    base = math.floor(carousel_position)
+    for i in range(base - 4, base + 5):
+        app = apps[i % len(apps)]
+        x = center_x + (i - carousel_position) * STEP
+
+        # If it's the currently selected one, we can either highlight it or just draw it normally
+        # We will draw it slightly larger or with a different border.
+        is_selected = (i == int(round(carousel_position)))
+
+        box_size = ICON_SIZE + 20 if is_selected else ICON_SIZE
+        box = pygame.Rect(0, 0, box_size, box_size)
+        box.center = (round(x), icon_center_y)
+
+        pygame.draw.rect(surface, "white", box, border_radius=10)
+        border_color = (255, 20, 147) if is_selected else (80, 80, 80)
+        border_width = 4 if is_selected else 2
+        pygame.draw.rect(surface, border_color, box, border_width, border_radius=10)
+
+        img_surf = app["icon_big"] if is_selected else app["icon_small"]
+        img_rect = img_surf.get_rect(center=box.center)
+        surface.blit(img_surf, img_rect)
+
+    # --- triangle pointer (pointing from top to bottom carousel) ---
+    cx = bot_rect.centerx
+    py = carousel_top - 20
+    pygame.draw.polygon(surface, (255, 20, 147),
+                        [(cx - 14, py - 1), (cx + 14, py - 1), (cx, py + 18)])
 
     surface.set_clip(old_clip)
