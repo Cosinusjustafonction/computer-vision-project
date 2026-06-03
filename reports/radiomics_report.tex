@@ -1,0 +1,45 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi}
+\lhead{Medical Radiomics Explainability}
+\rfoot{\thepage}
+
+\title{\textbf{Medical Radiomics: Multi-Label Classification and Grad-CAM}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+The \texttt{notebook8ed78bc82c.ipynb} module introduces an advanced Medical Radiomics extension. It utilizes a deep convolutional neural network (DenseNet121) for multi-label classification of pathologies in chest X-rays, paired with Gradient-weighted Class Activation Mapping (Grad-CAM) to provide visual explainability.
+
+\section{Mathematical Background}
+
+\subsection{DenseNet Architecture}
+Dense Convolutional Networks (DenseNets) connect each layer to every other layer in a feed-forward fashion. For a layer $\ell$, it receives the feature-maps of all preceding layers as input:
+\[ x_\ell = H_\ell([x_0, x_1, \dots, x_{\ell-1}]) \]
+where $H_\ell$ represents a composite function of Batch Normalization, ReLU, and Convolution. This architecture alleviates the vanishing-gradient problem and encourages feature reuse.
+
+\subsection{Grad-CAM (Gradient-weighted Class Activation Mapping)}
+Grad-CAM provides visual explanations for CNN decisions. It uses the gradients of the target concept (logits for class $c$, $y^c$) flowing into the final convolutional layer to produce a coarse localization map $L^c_{Grad-CAM}$.
+First, the neuron importance weights $\alpha_k^c$ are computed via global average pooling of the gradients:
+\[ \alpha_k^c = \frac{1}{Z} \sum_i \sum_j \frac{\partial y^c}{\partial A_{i,j}^k} \]
+where $A^k$ represents the $k$-th feature map activation. The final Grad-CAM heatmap is a weighted combination of forward activation maps, followed by a ReLU to isolate features that have a positive influence on the class of interest:
+\[ L^c_{Grad-CAM} = \text{ReLU}\left( \sum_k \alpha_k^c A^k \right) \]
+
+\section{Implementation Details}
+The module loads a pre-trained DenseNet121 and modifies the final classification head for multi-label binary cross-entropy. During inference, hooks are registered on the last convolutional block to capture intermediate activations and gradients. The generated Grad-CAM heatmap is normalized to $[0,1]$ and overlaid onto the original X-ray image using a colormap (e.g., JET).
+
+\section{Conclusion}
+This extension bridges classical computer vision with deep learning. By employing Grad-CAM, the opaque decisions of a deep DenseNet are rendered interpretable, providing clinically relevant spatial context for predicted pathologies.
+
+\end{document}

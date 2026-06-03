@@ -1,35 +1,30 @@
-# Computer Vision Project
+# Computer Vision Project: Nintendo DSi Simulator
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course. It replicates the Nintendo DSi XL dual-screen interface, serving as a unified launchpad for several specialized image-processing applications.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Included modules (The DSi Simulator Scope)
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **Barcode / QR Scanner**: Image-based decoding with multiple preprocessing passes (CLAHE, sharpening) and OpenCV fallback logic.
+- **Document Scanner**: Document detection using multi-strategy heuristics (RDP approximation, Hough transforms), perspective correction, manual corner adjustment, and scan enhancement.
+- **Filters**: Instagram-style aesthetic filters using custom kernel editing, preset filters, and stacked visual effects via 2D convolution and affine color space transformations.
+- **License Plate Deblurring**: Unsupervised Wiener-Hunt deconvolution in the frequency domain, modeling motion blur PSFs, combined with SSIM-guided fallback logic to ensure robustness on real-world datasets.
+- **Medical Radiomics**: An advanced deep learning extension utilizing DenseNet121 for multi-label classification of chest X-ray pathologies, paired with Grad-CAM for visual explainability.
 
 ## Run
 
 Install the main dependencies:
 
 ```bash
-pip install pygame opencv-python numpy scikit-image pyzbar easyocr Pillow imutils
+pip install pygame opencv-python-headless numpy scikit-image pyzbar easyocr Pillow imutils torch torchvision
 ```
 
 Launch the desktop app:
 
 ```bash
 python mainpage.py
-```
-
-Run the standalone document scan demo:
-
-```bash
-python scripts/document_scanner.py
 ```
 
 Controls in the desktop app:
@@ -47,21 +42,14 @@ assets/           # icons used by the carousel
 sample_images/    # local test images used by the app and scripts
 scripts/          # standalone experiment scripts
 notebooks/        # notebook prototypes and experiments
-reports/          # LaTeX reports and compiled PDFs
+reports/          # LaTeX reports
 ```
 
 ## Notes
 
 - EasyOCR downloads its model files on first use into `~/.EasyOCR/`.
-- `pyzbar` requires `zbar` on the host system. On macOS: `brew install zbar`.
-- The deblurring module includes conservative fallback logic for difficult real-world images to avoid unstable restorations.
+- `pyzbar` requires `zbar` on the host system. On macOS: `brew install zbar`. On Debian/Ubuntu: `apt-get install libzbar0`.
 
 ## Reports
 
-Compiled PDFs are stored in `reports/`. To rebuild the main report:
-
-```bash
-cd reports
-pdflatex full_project_report.tex
-pdflatex full_project_report.tex
-```
+LaTeX reports explaining the mathematical foundations of each module are stored in `reports/`.
