@@ -11,16 +11,16 @@ pygame.init()
 # ── Shell layout constants ──────────────────────────────────────────────────
 WIN_W, WIN_H = 1000, 1000
 SHELL_OVERFLOW = 60          # body extends this far past each window edge
-SHELL_COL      = (109, 26, 42)
-SHELL_DARK     = (75, 15, 28)
-SHELL_MID      = (130, 40, 58)
-SHELL_SHAD     = (50, 8, 18)
+SHELL_COL      = (240, 240, 245)
+SHELL_DARK     = (180, 180, 190)
+SHELL_MID      = (220, 220, 230)
+SHELL_SHAD     = (150, 150, 160)
 BG_COL         = (18, 12, 18)
 BEZEL_COL      = (18, 12, 18)
 BTN_ABXY       = (200, 200, 210)
 BTN_DPAD       = (28, 22, 35)
 BTN_SMALL      = (155, 130, 140)
-HINGE_COL      = (85, 18, 32)
+HINGE_COL      = (230, 230, 235)
 
 # Screen areas (where content goes)
 TOP_RECT = pygame.Rect(100, 50, 800, 430)
@@ -100,8 +100,7 @@ def draw_shell(surface, open_amount=1.0):
     pygame.draw.rect(surface, SHELL_SHAD, HINGE_RECT, 2, border_radius=8)
     for ox in (18, HINGE_RECT.width - 18):
         sc = (HINGE_RECT.left + ox, HINGE_RECT.centery)
-        pygame.draw.circle(surface, SHELL_SHAD, sc, 5)
-        pygame.draw.circle(surface, SHELL_MID, sc, 3)
+        pygame.draw.circle(surface, (50, 50, 50), sc, 2)
 
     # ── Bezels ──
     for rect in (top_rect, bot_rect):
@@ -151,9 +150,15 @@ def draw_shell(surface, open_amount=1.0):
     pygame.draw.circle(surface, (40, 60, 80), (WIN_W // 2, 20), 5)
     pygame.draw.circle(surface, (160, 200, 220), (WIN_W // 2 - 1, 19), 2)
 
+    # ── Speaker Holes ──
+    for dy in (-12, 0, 12):
+        for dx in (-8, 8):
+            pygame.draw.circle(surface, (30, 30, 30), (top_rect.left - 20 + dx, top_rect.centery + dy), 2)
+            pygame.draw.circle(surface, (30, 30, 30), (top_rect.right + 20 + dx, top_rect.centery + dy), 2)
+
     # ── Power LED ──
     on = (pygame.time.get_ticks() // 1200) % 2 == 0
-    col = (60, 200, 80) if on else (20, 60, 25)
+    col = (40, 120, 250) if on else (20, 40, 80)
     pygame.draw.circle(surface, col, (WIN_W - 22, WIN_H - 24), 5)
     pygame.draw.circle(surface, (10, 10, 10), (WIN_W - 22, WIN_H - 24), 5, 1)
 

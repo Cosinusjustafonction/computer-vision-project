@@ -1,0 +1,95 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics with DenseNet121 \& Grad-CAM}
+\rfoot{\thepage}
+
+\title{\textbf{Medical Radiomics: Multi-Label Disease Classification with DenseNet121 \& Grad-CAM}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+
+This report details an advanced extension to the computer vision project: a Medical Radiomics module that performs multi-label disease classification on chest X-rays. Using the NIH ChestX-ray14 dataset, the system fine-tunes a DenseNet121 architecture to detect 14 distinct pathologies. To ensure explainability in the medical domain, Gradient-weighted Class Activation Mapping (Grad-CAM) is implemented to visualise the regions of the X-ray most responsible for each specific prediction.
+
+\section{Methodology}
+
+\subsection{Dataset and Preprocessing}
+
+The NIH ChestX-ray14 dataset consists of over 112,000 frontal-view X-ray images with 14 disease labels (e.g., Atelectasis, Cardiomegaly, Effusion, Infiltration, Mass, Nodule, Pneumonia, Pneumothorax). Because a single patient can present with multiple conditions simultaneously, the problem is framed as a multi-label classification task.
+\begin{itemize}[nosep]
+    \item \textbf{Label Encoding:} Each image's pathologies are encoded into a 14-dimensional binary vector $y \in \{0, 1\}^{14}$.
+    \item \textbf{Transforms:} Images are resized to $224 \times 224$, converted to RGB, and normalised using ImageNet statistics ($\mu=[0.485, 0.456, 0.406]$, $\sigma=[0.229, 0.224, 0.225]$). Training data is augmented with random horizontal flips and mild rotations ($\pm10^\circ$).
+\end{itemize}
+
+\subsection{Model Architecture: DenseNet121}
+
+A pre-trained DenseNet121 (Densely Connected Convolutional Network) is used as the backbone. DenseNets alleviate the vanishing-gradient problem and encourage feature reuse by connecting each layer to every other layer in a feed-forward fashion.
+
+For multi-label classification, the final fully connected classifier is replaced with a new linear layer outputting 14 logits:
+\[
+\hat{y} = \text{Linear}(\text{Features}(x)) \quad \in \mathbb{R}^{14}
+\]
+The early feature blocks (\texttt{denseblock1} and \texttt{denseblock2}) are frozen to speed up training, while the later blocks (\texttt{denseblock3}, \texttt{denseblock4}) and the classifier are fine-tuned.
+
+\subsection{Loss Function and Training}
+
+Since the classes are not mutually exclusive, standard Cross-Entropy is inappropriate. Instead, Binary Cross-Entropy with Logits (BCEWithLogitsLoss) is applied independently to each of the 14 classes:
+\[
+\mathcal{L} = \frac{1}{14} \sum_{c=1}^{14} \left[ -y_c \log(\sigma(\hat{y}_c)) - (1 - y_c) \log(1 - \sigma(\hat{y}_c)) \right]
+\]
+where $\sigma(\cdot)$ is the sigmoid function, mapping logits to probabilities $p_c = P(y_c=1|x) \in [0,1]$.
+Training employs the AdamW optimiser and mixed-precision (PyTorch \texttt{autocast}) for memory efficiency and speed. The primary evaluation metric is the macro-averaged Receiver Operating Characteristic Area Under the Curve (ROC-AUC).
+
+\subsection{Explainability: Grad-CAM}
+
+To build trust in the model's predictions, Grad-CAM (Gradient-weighted Class Activation Mapping) is used to produce coarse localisation maps highlighting the important regions in the image for a predicted concept.
+
+\begin{enumerate}
+    \item \textbf{Forward Pass:} The image $x$ is passed through the network, yielding logits $\hat{y}$. The activations $A$ of the last convolutional layer (in \texttt{densenet.features}) are saved.
+    \item \textbf{Backward Pass:} To explain class $c$, the gradient of the logit $\hat{y}_c$ with respect to the feature map activations $A$ is computed: $\frac{\partial \hat{y}_c}{\partial A^k_{ij}}$.
+    \item \textbf{Global Average Pooling:} The gradients are pooled spatially to obtain the neuron importance weights $\alpha^c_k$:
+    \[
+    \alpha^c_k = \frac{1}{Z} \sum_i \sum_j \frac{\partial \hat{y}_c}{\partial A^k_{ij}}
+    \]
+    \item \textbf{Weighted Combination:} The activation maps are multiplied by their importance weights and passed through a ReLU to only retain features that have a positive influence on the class:
+    \[
+    L^c_{\text{Grad-CAM}} = \text{ReLU}\left( \sum_k \alpha^c_k A^k \right)
+    \]
+    \item \textbf{Upsampling:} The resulting heatmap is resized to the original image dimensions ($224 \times 224$) and overlaid on the X-ray using a jet colormap.
+\end{enumerate}
+
+\section{Implementation}
+
+The system is implemented in a Jupyter notebook using PyTorch and Torchvision. Key components include:
+\begin{itemize}[nosep]
+    \item A custom \texttt{Dataset} class to handle the NIH ChestX-ray14 CSV annotations and image loading.
+    \item \texttt{DenseNet121MultiLabel} class for the modified network.
+    \item A dedicated \texttt{GradCAM} class using PyTorch forward/backward hooks to intercept gradients and activations seamlessly without modifying the model's forward method.
+    \item Inference functions that generate predictions, calculate probabilities via sigmoid, and overlay the generated Grad-CAM heatmaps on the original image.
+\end{itemize}
+
+\section{Conclusion}
+
+This extension demonstrates the application of deep learning to a complex, real-world medical imaging task. The use of a fine-tuned DenseNet121 handles the multi-label nature of the NIH dataset effectively. Crucially, the integration of Grad-CAM transforms the model from a black box into an interpretable diagnostic aid, visually validating that the network is focusing on clinically relevant pathological features rather than confounding artifacts.
+
+\end{document}

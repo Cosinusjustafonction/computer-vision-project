@@ -340,14 +340,6 @@ where $Y = \mathcal{F}\{y\}$ is the blurred image spectrum and $K = \sigma_n^2 /
 
 The function \texttt{\_best\_K\_wiener(channel, psf, candidates)} tests $K \in \{0.03, 0.05, 0.08, 0.10, 0.15, 0.20\}$ and selects the value maximising the quality score (Section~\ref{sec:quality}).
 
-\subsubsection{Total Variation Post-Processing}
-
-The Chambolle TV denoising algorithm minimises:
-\[
-\min_u \; \frac{1}{2}\|u - f\|_2^2 + \lambda \int |\nabla u|\,dx\,dy
-\]
-with weight $\lambda = 0.10$, removing Gibbs ringing while preserving edges.
-
 \subsubsection{Automatic PSF Estimation}
 
 \paragraph{Angle via Radon-Variance.}
@@ -491,7 +483,6 @@ Canny edges & cameraUI, licenseUI & $|\nabla I| > \tau_{\text{hi}} \Rightarrow$ 
 Hough transform & cameraUI & $\rho = x\cos\theta + y\sin\theta$ \\
 Otsu threshold & cameraUI & $\tau^* = \arg\min \sigma_w^2(\tau)$ \\
 Convolution & filterUI, utils & $(I*K)(x,y) = \sum\sum I \cdot K$ \\
-TV denoising & licenseUI & $\min \frac{1}{2}\|u-f\|^2 + \lambda\|\nabla u\|_1$ \\
 CLAHE & multiple & Clip-limited adaptive histogram eq. \\
 Bilateral filter & cameraUI, licenseUI & $I_p' = \frac{\sum_q G_s(\|p-q\|)\,G_r(|I_p-I_q|)\,I_q}{\sum_q \cdots}$ \\
 Sepia transform & utils & $\mathbf{I}' = \mathbf{S}\,\mathbf{I}$, $\mathbf{S}\in\mathbb{R}^{3\times3}$ \\
@@ -504,6 +495,18 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \section{Conclusion}
 %=============================================================================
 
-This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, motion deblurring, and medical radiomics---is encapsulated with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, a recipe-based filter stacking system, and multi-label disease classification on chest X-rays using DenseNet121 with Grad-CAM explainability. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+
+%=============================================================================
+\section{Medical Radiomics Extension}
+%=============================================================================
+
+\subsection{DenseNet121 and Multi-Label Classification}
+
+The project includes an advanced Medical Radiomics extension targeting the NIH ChestX-ray14 dataset. Given that a single patient may exhibit multiple pathologies simultaneously, the network is trained using Binary Cross-Entropy with Logits loss across 14 independent disease classes. A pre-trained DenseNet121 model is employed to alleviate vanishing gradients and encourage feature reuse, with its classifier modified to output 14 logits.
+
+\subsection{Grad-CAM Explainability}
+
+To ensure clinical interpretability, Gradient-weighted Class Activation Mapping (Grad-CAM) is integrated into the inference pipeline. Grad-CAM computes the gradient of the target class score with respect to the final convolutional feature maps, global-average-pooling them to derive importance weights. A weighted combination of the feature maps, passed through a ReLU activation, produces a coarse localisation heatmap. This heatmap is upsampled and overlaid onto the original X-ray, visually confirming that the model's predictions are based on clinically relevant anatomical regions rather than confounding artifacts.
 
 \end{document}
