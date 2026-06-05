@@ -1,0 +1,86 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics}
+\rfoot{\thepage}
+
+\title{\textbf{NIH ChestX-ray14 Disease Classification \& Explainability}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+This report details the implementation of a deep learning-based multi-label classification system for the NIH ChestX-ray14 dataset. The system predicts the presence of up to 14 different pathologies in chest X-ray images. Additionally, it integrates Gradient-weighted Class Activation Mapping (Grad-CAM) to provide visual explainability, highlighting the regions of the image that contributed most to the model's predictions.
+
+\section{Dataset and Preprocessing}
+The NIH ChestX-ray14 dataset consists of over 112,000 frontal-view X-ray images, each potentially containing multiple diseases. The labels include Atelectasis, Cardiomegaly, Effusion, Infiltration, Mass, Nodule, Pneumonia, Pneumothorax, Consolidation, Edema, Emphysema, Fibrosis, Pleural Thickening, and Hernia.
+
+Given the multi-label nature of the data, the target for each image is represented as a one-hot encoded vector $\mathbf{y} \in \{0,1\}^{14}$, where $y_c = 1$ indicates the presence of pathology $c$.
+
+Preprocessing involves resizing images to $224 \times 224$ pixels to match the expected input dimensions of the neural network. To improve robustness, data augmentation is applied during training, including random horizontal flips and rotations. Finally, pixel values are normalized using standard ImageNet mean and standard deviation vectors to ensure stable gradient flow.
+
+\section{Model Architecture}
+The core architecture is based on DenseNet121 (Densely Connected Convolutional Network). DenseNets mitigate the vanishing-gradient problem and ensure maximum information flow by directly connecting each layer to every other layer in a feed-forward fashion.
+
+For a given layer $\ell$, its input $\mathbf{x}_\ell$ is the concatenation of the feature maps of all preceding layers:
+\begin{equation}
+\mathbf{x}_\ell = H_\ell ( [ \mathbf{x}_0, \mathbf{x}_1, \dots, \mathbf{x}_{\ell-1} ] )
+\end{equation}
+where $H_\ell$ represents a composite function of batch normalization (BN), Rectified Linear Unit (ReLU), and a convolution ($3 \times 3$).
+
+To adapt DenseNet121 for our specific task, the final classification layer is replaced with a fully connected layer outputting 14 logits, one for each pathology:
+\begin{equation}
+\mathbf{z} = \mathbf{W} \mathbf{h}_{avg} + \mathbf{b}
+\end{equation}
+where $\mathbf{h}_{avg}$ is the vector obtained after global average pooling, $\mathbf{W} \in \mathbb{R}^{14 \times d}$ are the weights, and $d$ is the feature dimension.
+
+\section{Training Procedure}
+Because the task is multi-label classification, the appropriate objective function is the Binary Cross-Entropy (BCE) loss applied independently to each output node. If $\hat{y}_c = \sigma(z_c) = \frac{1}{1 + e^{-z_c}}$ represents the predicted probability for class $c$, the loss is given by:
+\begin{equation}
+\mathcal{L} = -\frac{1}{C} \sum_{c=1}^C \left[ y_c \log(\hat{y}_c) + (1 - y_c) \log(1 - \hat{y}_c) \right]
+\end{equation}
+
+The model is optimized using the Adam optimizer. To handle the high resolution and model complexity efficiently, Automatic Mixed Precision (AMP) is employed, accelerating training by computing gradients in float16 where possible while maintaining float32 precision for critical accumulations. The learning rate is managed by a `ReduceLROnPlateau` scheduler, which scales the learning rate by $0.5$ if the validation AUC does not improve over consecutive epochs.
+
+The performance of the model is primarily evaluated using the Area Under the Receiver Operating Characteristic Curve (ROC-AUC) for each class, as it effectively handles class imbalances commonly found in medical datasets. The overall performance is determined by the mean AUC across all classes.
+
+\section{Explainability via Grad-CAM}
+To build trust and provide clinical insight, Grad-CAM (Gradient-weighted Class Activation Mapping) is used to visualize the specific features the model focuses on for its predictions.
+
+Grad-CAM uses the gradients of the target concept (logit for a specific pathology $c$, $z_c$) with respect to the final convolutional feature maps $\mathbf{A}^k$ to determine the importance of each feature map.
+First, we compute the neuron importance weights $\alpha_k^c$ by globally average-pooling the gradients over the width ($W$) and height ($H$) dimensions:
+\begin{equation}
+\alpha_k^c = \frac{1}{Z} \sum_{i} \sum_{j} \frac{\partial z_c}{\partial A_{ij}^k}
+\end{equation}
+where $Z = H \times W$.
+
+Next, a weighted combination of forward activation maps is computed, followed by a ReLU operation to preserve only features that have a positive influence on the target class $c$:
+\begin{equation}
+L_{Grad-CAM}^c = \text{ReLU} \left( \sum_k \alpha_k^c \mathbf{A}^k \right)
+\end{equation}
+
+The resulting heatmap is normalized to $[0,1]$ and overlaid onto the original X-ray image using a colormap (e.g., JET). This provides an interpretable visual indicating the precise regions correlating to the identified pathology, directly supporting diagnosis by mimicking a radiologist's attention.
+
+\section{Conclusion}
+The implementation effectively demonstrates how to fine-tune a DenseNet121 model for multi-label chest X-ray classification. The use of BCE loss ensures independent probability estimations for overlapping conditions. Furthermore, integrating Grad-CAM bridges the gap between deep learning abstraction and clinical interpretability, providing a tool capable of supplying both predictions and explainable visual evidence.
+
+\end{document}

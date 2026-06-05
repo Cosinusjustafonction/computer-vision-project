@@ -11,6 +11,12 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 - **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
 - **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **Medical Radiomics**: DenseNet121-based multi-label classification of chest X-rays with Grad-CAM explainability (available in the `notebooks` directory).
+
+## Architecture
+The project strictly separates UI logic from core computer vision processing.
+- The UI, built using `pygame`, mimics a Nintendo DSi dual-screen interface (managed largely in `mainpage.py` and `app/components.py`).
+- The computer vision components rely on `opencv-python`, `scikit-image`, and other data science libraries to process images in a separate context before handing them back to the UI.
 
 ## Run
 
