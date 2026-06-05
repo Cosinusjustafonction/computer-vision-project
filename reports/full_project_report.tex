@@ -45,7 +45,7 @@
 \thispagestyle{fancy}
 
 \begin{abstract}
-This report documents a modular computer vision platform built with Pygame and OpenCV that integrates four specialised image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, and license plate deblurring via frequency-domain Wiener filtering---inside a standalone desktop interface. The system adopts an event-driven architecture with state-based screen management, enabling clean separation between rendering, image processing, and user interaction. Each module is designed to accept arbitrary input images, making the pipeline reusable across domains. This report focuses on the major classes, functions, and the mathematical foundations behind each processing stage.
+This report documents a modular computer vision platform built with Pygame and OpenCV that integrates specialized image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, license plate deblurring via frequency-domain Wiener filtering, and Medical Radiomics---inside a standalone desktop interface. The project is designed as a Nintendo DSi simulator, mimicking its dual-screen aesthetic and UI logic. The system adopts an event-driven architecture with state-based screen management, enabling clean separation between the Pygame UI rendering and core computer vision processing. Each module is designed to accept arbitrary input images, making the pipeline reusable across domains. This report focuses on the major classes, functions, and the mathematical foundations behind each processing stage.
 \end{abstract}
 
 \tableofcontents
@@ -501,9 +501,16 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \end{center}
 
 %=============================================================================
+%=============================================================================
+\section{Medical Radiomics Extension}
+%=============================================================================
+
+To complement the image processing suite, a deep learning application was developed targeting Medical Radiomics, documented in the notebook environment. This extension utilizes a DenseNet121 architecture fine-tuned to classify 14 different pathologies from chest X-rays using the NIH ChestX-ray14 dataset. Given the multi-label nature of the data, Binary Cross-Entropy (BCE) loss was utilized alongside mixed-precision training. Crucially, the model incorporates Gradient-weighted Class Activation Mapping (Grad-CAM) to provide visual explainability, pinpointing the specific anatomical regions driving the network's diagnosis.
+
+%=============================================================================
 \section{Conclusion}
 %=============================================================================
 
-This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, motion deblurring, and Medical Radiomics---is encapsulated with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks, simulating a Nintendo DSi UI. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
 
 \end{document}
