@@ -1,6 +1,6 @@
-# Computer Vision Project
+# Nintendo DSi Simulator - Computer Vision Project
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+A desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th-year computer vision course. This project implements a fully functional, interactive simulation of the classic Nintendo DSi dual-screen interface. It acts as a shell to host several embedded computer vision "applications", seamlessly bridging retro UI design with modern image processing techniques.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
@@ -11,6 +11,7 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 - **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
 - **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **Medical Radiomics**: multi-label classification of chest X-rays using DenseNet121 and explainability via Grad-CAM heatmaps.
 
 ## Run
 

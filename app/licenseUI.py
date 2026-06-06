@@ -100,20 +100,23 @@ def _psf_to_otf(psf, shape):
     return np.fft.fft2(padded)
 
 
-def _wiener_channel(channel, psf, K):
+def _wiener_channel(channel, psf, K=None):
+    from skimage.restoration import unsupervised_wiener
     psf_n = psf / psf.sum()
-    H     = _psf_to_otf(psf_n, channel.shape)
-    Y     = np.fft.fft2(channel.astype(np.float64))
-    H_c   = np.conj(H)
-    W     = H_c / (np.abs(H) ** 2 + K)
-    return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
+    if K is None:
+        restored, estimated_K = unsupervised_wiener(channel.astype(np.float64), psf_n)
+        return np.clip(restored, 0, 1).astype(np.float32)
+    else:
+        H     = _psf_to_otf(psf_n, channel.shape)
+        Y     = np.fft.fft2(channel.astype(np.float64))
+        H_c   = np.conj(H)
+        W     = H_c / (np.abs(H) ** 2 + K)
+        return np.clip(np.real(np.fft.ifft2(W * Y)), 0, 1).astype(np.float32)
 
 
 def _tv_denoise(channel, weight=0.08):
-    """Total Variation denoising — removes ringing artifacts from Wiener."""
-    return denoise_tv_chambolle(
-        channel.astype(np.float64), weight=weight
-    ).astype(np.float32)
+    """(Removed TV Denoising as it's a severe performance bottleneck)."""
+    return channel
 
 
 def _laplacian_var(channel):
@@ -486,7 +489,7 @@ class LicenseUI:
         else:
             L   = int(self._sl_L.value)
             ang = float(self._sl_ang.value)
-        K   = float(self._sl_K.value)
+        K   = float(self._sl_K.value) if not self.auto_mode else None
         psf = _make_motion_psf(L, ang)
         self.psf = psf
 
@@ -497,12 +500,7 @@ class LicenseUI:
             ycrcb   = cv2.cvtColor(img_u8, cv2.COLOR_RGB2YCrCb).astype(np.float32)
             Y       = ycrcb[:, :, 0] / 255.0
 
-            if self.auto_mode:
-                best_K = _best_K_wiener(Y, psf)
-                K      = best_K
-                self._sl_K.value = K
-
-            # Wiener + TV pipeline
+            # unsupervised_wiener pipeline
             Y_rest = _wiener_channel(Y, psf, K)
             Y_rest = _tv_denoise(Y_rest, weight=0.10)
 
@@ -525,10 +523,6 @@ class LicenseUI:
             self.restored = restored_rgb.astype(np.float32) / 255.0
         else:
             ch = self.image_orig
-            if self.auto_mode:
-                best_K = _best_K_wiener(ch, psf)
-                K      = best_K
-                self._sl_K.value = K
             out = _wiener_channel(ch, psf, K)
             out = _tv_denoise(out, weight=0.10)
 
@@ -545,7 +539,8 @@ class LicenseUI:
                 out = _unsharp(out, strength=0.3)
             self.restored = out
 
-        self.status = f"Done  L={L} θ={ang:.0f}°  K={K:.1e}  SSIM={ssim_val:.2f}"
+        display_k = K if K is not None else 0.0
+        self.status = f"Done  L={L} θ={ang:.0f}°  K={display_k:.1e}  SSIM={ssim_val:.2f}"
         self.save_status = ""
         # Reset OCR when a new deblur is done
         self.ocr_text   = ""

@@ -501,9 +501,29 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \end{center}
 
 %=============================================================================
+\section{Medical Radiomics}
+%=============================================================================
+
+The final module integrates a deep learning pipeline for the multi-label classification of chest X-ray images, based on the NIH ChestX-ray14 dataset.
+
+\subsection{DenseNet121 Architecture}
+The system employs a DenseNet121 model pre-trained on ImageNet. DenseNets alleviate the vanishing-gradient problem by concatenating the feature maps of all preceding layers:
+\[
+\mathbf{x}_\ell = H_\ell([\mathbf{x}_0, \mathbf{x}_1, \dots, \mathbf{x}_{\ell-1}])
+\]
+The final classifier is fine-tuned to predict 14 distinct thoracic pathologies using Binary Cross-Entropy with Logits Loss.
+
+\subsection{Grad-CAM Explainability}
+To provide visual interpretability, Gradient-weighted Class Activation Mapping (Grad-CAM) is implemented. The neuron importance weights $\alpha_k^c$ are computed by global average pooling the gradients of the class score $y^c$ with respect to the feature maps $A^k$:
+\[
+\alpha_k^c = \frac{1}{Z} \sum_{i} \sum_{j} \frac{\partial y^c}{\partial A_{i,j}^k}
+\]
+The resulting heatmap $L_{\text{Grad-CAM}}^c = \operatorname{ReLU} \left( \sum_k \alpha_k^c A^k \right)$ is overlaid on the original X-ray, highlighting the regions most relevant to the prediction.
+
+%=============================================================================
 \section{Conclusion}
 %=============================================================================
 
-This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, motion deblurring, and medical radiomics---is integrated seamlessly. The shared utility layer ensures code reuse, while the desktop interface, modeled after the Nintendo DSi, provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, a recipe-based filter stacking system, and deep-learning-based medical image analysis with visual explainability via Grad-CAM. All image-processing functions accept arbitrary input, making the system highly extensible to new domains.
 
 \end{document}
