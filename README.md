@@ -5,12 +5,19 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Project Scope
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+This project simulates a Nintendo DSi XL dual-screen interface using Pygame. The shell serves as an interactive hub for exploring several advanced computer vision and image processing applications.
+
+### Included Modules
+
+- **Barcode / QR Scanner**: Image-based decoding with multiple preprocessing passes and OpenCV/pyzbar fallback logic. Uses Sobel gradients for custom barcode localisation.
+- **Document Scanner**: Document boundary detection, perspective correction (homography warp), manual corner adjustment, and adaptive scan enhancement.
+- **Filters**: Custom 2D kernel convolution, non-linear smoothing (median, bilateral), preset filters, and stacked visual effects like vignette and saturation tuning.
+- **License Plate Deblurring**: Highly optimized restoration pipeline featuring motion PSF estimation and `unsupervised_wiener` deconvolution, coupled with an SSIM-guided fallback mechanism to prevent ringing artifacts.
+- **Medical Radiomics Extension**: An advanced module (documented in notebooks and reports) utilizing a DenseNet121 model for multi-label disease classification on the NIH ChestX-ray14 dataset, featuring Grad-CAM for visual explainability.
+
+*(Note: The Scene Stitcher / Panorama application has been permanently removed from the suite).*
 
 ## Run
 
@@ -41,13 +48,13 @@ Controls in the desktop app:
 ## Structure
 
 ```text
-mainpage.py       # desktop entry point
+mainpage.py       # desktop entry point (DSi UI)
 app/              # application modules and shared helpers
 assets/           # icons used by the carousel
 sample_images/    # local test images used by the app and scripts
 scripts/          # standalone experiment scripts
 notebooks/        # notebook prototypes and experiments
-reports/          # LaTeX reports and compiled PDFs
+reports/          # LaTeX reports detailing the mathematics behind each app
 ```
 
 ## Notes
@@ -55,13 +62,8 @@ reports/          # LaTeX reports and compiled PDFs
 - EasyOCR downloads its model files on first use into `~/.EasyOCR/`.
 - `pyzbar` requires `zbar` on the host system. On macOS: `brew install zbar`.
 - The deblurring module includes conservative fallback logic for difficult real-world images to avoid unstable restorations.
+- For headless execution and automated testing, ensure `SDL_VIDEODRIVER='dummy'` is set and `opencv-python-headless` is used.
 
 ## Reports
 
-Compiled PDFs are stored in `reports/`. To rebuild the main report:
-
-```bash
-cd reports
-pdflatex full_project_report.tex
-pdflatex full_project_report.tex
-```
+LaTeX reports are stored in `reports/`. They document the underlying algorithms and math for each module.

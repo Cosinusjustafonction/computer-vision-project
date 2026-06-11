@@ -1,0 +1,34 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb, graphicx, geometry, hyperref}
+\geometry{margin=1in}
+
+\title{Medical Radiomics Report}
+\author{Ilyass El Mesbahi}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+This report documents the implementation of an advanced medical radiomics module. It utilizes a deep convolutional neural network (DenseNet121) for multi-label disease classification from the NIH ChestX-ray14 dataset, coupled with Grad-CAM for model explainability.
+
+\section{Multi-Label Disease Classification}
+The NIH ChestX-ray14 dataset contains images labeled with up to 14 distinct pathologies (e.g., Pneumonia, Cardiomegaly).
+
+We employ a DenseNet121 architecture, which connects each layer to every other layer in a feed-forward fashion, alleviating the vanishing-gradient problem and encouraging feature reuse. The network is modified to output 14 logits.
+
+Since multiple diseases can be present simultaneously, the problem is framed as a multi-label classification task. We use the Binary Cross-Entropy with Logits loss function:
+\[ \mathcal{L} = -\frac{1}{N} \sum_{i=1}^{N} \sum_{c=1}^{14} \left[ y_{i,c} \log(\sigma(\hat{y}_{i,c})) + (1 - y_{i,c}) \log(1 - \sigma(\hat{y}_{i,c})) \right] \]
+Where $y_{i,c} \in \{0,1\}$ is the true label for class $c$ of sample $i$, and $\hat{y}_{i,c}$ is the model's raw output logit. The sigmoid function $\sigma(\cdot)$ squashes logits into independent probabilities.
+
+\section{Model Explainability with Grad-CAM}
+To build trust in the automated diagnostic system, Gradient-weighted Class Activation Mapping (Grad-CAM) is implemented to highlight the regions of the X-ray most influential for a specific prediction.
+
+For a target class $c$, we compute the gradient of the class score $y^c$ with respect to the feature map activations $A^k$ of the final convolutional layer. These gradients are global-average-pooled to obtain the neuron importance weights $\alpha_k^c$:
+\[ \alpha_k^c = \frac{1}{Z} \sum_{i} \sum_{j} \frac{\partial y^c}{\partial A_{i,j}^k} \]
+The Grad-CAM heatmap $L^c_{Grad-CAM}$ is a weighted combination of forward activation maps, followed by a ReLU to keep only positive influences:
+\[ L^c_{Grad-CAM} = ReLU\left( \sum_k \alpha_k^c A^k \right) \]
+This heatmap is upsampled and overlaid onto the original X-ray image, providing visual localization of the predicted pathologies.
+
+\end{document}
