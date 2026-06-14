@@ -1,0 +1,75 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics}
+\rfoot{\thepage}
+
+\title{\textbf{Medical Radiomics: Multi-Label Disease Classification \& Explainability}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+
+Automated analysis of chest X-rays presents a significant challenge in medical imaging due to the concurrent presence of multiple pathologies and the necessity for interpretable diagnostic models. This report details the Medical Radiomics module, an advanced extension of the DSi Simulator project. We train a multi-label classification system using a DenseNet121 architecture on the NIH ChestX-ray14 dataset and implement Gradient-weighted Class Activation Mapping (Grad-CAM) to provide transparent visual explanations for the model's predictions.
+
+\section{Methodology}
+
+\subsection{DenseNet121 Architecture}
+
+The Dense Convolutional Network (DenseNet) is uniquely suited for medical image classification as its dense connectivity pattern mitigates the vanishing-gradient problem, strengthens feature propagation, and substantially reduces the number of parameters. Let $x_\ell$ be the output of the $\ell$-th layer. In DenseNet, $x_\ell$ is computed via a non-linear composite function $H_\ell(\cdot)$ applied to the concatenation of the feature maps of all preceding layers:
+\begin{equation}
+x_\ell = H_\ell([x_0, x_1, \ldots, x_{\ell-1}])
+\end{equation}
+The underlying pretrained DenseNet121 architecture is modified by replacing its final fully connected layer with a multi-output layer having $C$ nodes, where $C$ represents the number of target pathologies (e.g., Atelectasis, Cardiomegaly, Effusion).
+
+\subsection{Multi-Label Classification and Loss Formulation}
+
+Since a single chest radiograph may exhibit multiple diseases simultaneously, the problem is formulated as a multi-label classification task. The network outputs a vector of logits $\mathbf{z} \in \mathbb{R}^C$. We apply an independent sigmoid activation function to each logit to obtain the predicted probability for the $i$-th class:
+\begin{equation}
+\hat{y}_i = \sigma(z_i) = \frac{1}{1 + e^{-z_i}}
+\end{equation}
+The optimization objective is to minimize the binary cross-entropy (BCE) loss computed independently over all $C$ classes. For a single sample with ground truth multi-hot vector $\mathbf{y} \in \{0,1\}^C$, the loss is:
+\begin{equation}
+\mathcal{L} = -\frac{1}{C} \sum_{i=1}^{C} \left[ y_i \log(\hat{y}_i) + (1 - y_i) \log(1 - \hat{y}_i) \right]
+\end{equation}
+
+\section{Explainability via Grad-CAM}
+
+To enhance interpretability—a critical requirement in clinical environments—we employ Grad-CAM to visualize the specific spatial regions that influence the network's predictions. Grad-CAM leverages the gradients of any target concept flowing into the final convolutional layer to produce a coarse localization map.
+
+Let $A^k$ denote the $k$-th feature map activation of the last convolutional layer. First, we compute the neuron importance weights $\alpha_k^c$ for a target class $c$ by globally average-pooling the gradients of the class score $y^c$ (before the sigmoid activation) with respect to $A^k$:
+\begin{equation}
+\alpha_k^c = \frac{1}{Z} \sum_i \sum_j \frac{\partial y^c}{\partial A_{ij}^k}
+\end{equation}
+where $Z$ is the total number of pixels in the feature map, and $i, j$ are the spatial indices.
+
+The Grad-CAM heatmap $L_{\text{Grad-CAM}}^c$ is then obtained by performing a weighted combination of forward activation maps, followed by a ReLU activation to focus only on the features that have a positive influence on the class of interest:
+\begin{equation}
+L_{\text{Grad-CAM}}^c = \operatorname{ReLU} \left( \sum_k \alpha_k^c A^k \right)
+\end{equation}
+The resulting heatmap is upsampled to the dimensions of the original image and superimposed as a color-coded overlay, directly highlighting the pathological manifestations identified by the DenseNet121 model.
+
+\section{Conclusion}
+
+The Medical Radiomics module provides a robust demonstration of modern deep learning techniques applied to complex medical imaging tasks. By combining the feature-extraction efficiency of DenseNet121 with the rigorous, independent optimization of a multi-label BCE loss, the system successfully identifies concurrent pathologies. Furthermore, the integration of Grad-CAM ensures that the model operates transparently, offering interpretable visual localization that aligns with clinical diagnostic requirements.
+
+\end{document}
