@@ -45,7 +45,7 @@
 \thispagestyle{fancy}
 
 \begin{abstract}
-This report documents a modular computer vision platform built with Pygame and OpenCV that integrates four specialised image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, and license plate deblurring via frequency-domain Wiener filtering---inside a standalone desktop interface. The system adopts an event-driven architecture with state-based screen management, enabling clean separation between rendering, image processing, and user interaction. Each module is designed to accept arbitrary input images, making the pipeline reusable across domains. This report focuses on the major classes, functions, and the mathematical foundations behind each processing stage.
+This report documents a modular computer vision platform built with Pygame and OpenCV that integrates five specialised image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, license plate deblurring via unsupervised frequency-domain Wiener filtering, and an advanced Medical Radiomics extension for multi-label classification---inside a unified desktop interface inspired by the Nintendo DSi XL. The system adopts an event-driven architecture with state-based screen management, enabling clean separation between Pygame rendering, computer vision image processing, and user interaction. Each module is designed to accept arbitrary input images or models, making the pipeline highly reusable and extensible across different domains. This report synthesizes the entire project scope, detailing the overall architecture and the mathematical foundations behind each processing stage.
 \end{abstract}
 
 \tableofcontents
@@ -69,6 +69,7 @@ mainpage.py (desktop entry)
     |-- filterUI.py
     |-- licenseUI.py
     |-- documentscannerUI.py
+    |-- (Medical Radiomics extension)
 \end{lstlisting}
 
 \subsection{Design Patterns}
@@ -491,11 +492,12 @@ Canny edges & cameraUI, licenseUI & $|\nabla I| > \tau_{\text{hi}} \Rightarrow$ 
 Hough transform & cameraUI & $\rho = x\cos\theta + y\sin\theta$ \\
 Otsu threshold & cameraUI & $\tau^* = \arg\min \sigma_w^2(\tau)$ \\
 Convolution & filterUI, utils & $(I*K)(x,y) = \sum\sum I \cdot K$ \\
-TV denoising & licenseUI & $\min \frac{1}{2}\|u-f\|^2 + \lambda\|\nabla u\|_1$ \\
 CLAHE & multiple & Clip-limited adaptive histogram eq. \\
 Bilateral filter & cameraUI, licenseUI & $I_p' = \frac{\sum_q G_s(\|p-q\|)\,G_r(|I_p-I_q|)\,I_q}{\sum_q \cdots}$ \\
 Sepia transform & utils & $\mathbf{I}' = \mathbf{S}\,\mathbf{I}$, $\mathbf{S}\in\mathbb{R}^{3\times3}$ \\
 Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
+BCE Loss & Radiomics & $\mathcal{L} = -\frac{1}{C} \sum \left[ y_i \log(\hat{y}_i) + (1 - y_i) \log(1 - \hat{y}_i) \right]$ \\
+Grad-CAM & Radiomics & $L_{\text{Grad-CAM}}^c = \operatorname{ReLU} \left( \sum_k \alpha_k^c A^k \right)$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -504,6 +506,6 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \section{Conclusion}
 %=============================================================================
 
-This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, motion deblurring, and medical radiomics---is encapsulated in its own class or standalone notebook with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, unsupervised Wiener deconvolution for fast plate restoration, a recipe-based filter stacking system, and an advanced DenseNet121 architecture optimized with a multi-label BCE loss and Grad-CAM interpretability for medical imaging. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
 
 \end{document}
