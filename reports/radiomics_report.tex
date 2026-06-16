@@ -1,0 +1,68 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics Extension}
+\rfoot{\thepage}
+
+\title{\textbf{Medical Radiomics Extension: Multi-Label Disease Classification with DenseNet121 \& Grad-CAM}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+This report outlines the Medical Radiomics extension integrated within the computer vision platform. The project demonstrates an end-to-end deep learning pipeline for multi-label disease classification using the NIH ChestX-ray14 dataset. This dataset comprises over 112,000 frontal-view X-ray images, each potentially containing one or more of 14 distinct thoracic pathologies. Due to the high-stakes nature of medical imaging, raw predictive accuracy is insufficient; therefore, we incorporate Gradient-weighted Class Activation Mapping (Grad-CAM) to provide explainable visual evidence highlighting the regions of the image most responsible for the model's predictions.
+
+\section{Methodology}
+
+\subsection{Data Processing and Transformation}
+The problem is formalized as multi-label image classification. Let $X \in \mathbb{R}^{H \times W \times C}$ be an input chest radiograph and $\mathbf{y} \in \{0, 1\}^{14}$ be the corresponding ground-truth label vector representing the presence or absence of each of the 14 diseases. Images are preprocessed to zero-mean and unit variance based on ImageNet statistics to stabilize network convergence. During training, we apply random geometric transformations (such as rotation and affine shifts) to augment the dataset and improve model robustness against positional variations.
+
+\subsection{Network Architecture}
+We utilize DenseNet121, known for its deep feature concatenation via dense blocks which mitigates the vanishing-gradient problem and encourages feature reuse. The network $f_\theta$ is modified for multi-label classification by replacing the final classification layer with a fully connected layer outputting 14 logits:
+\[
+\mathbf{z} = f_\theta(X) \in \mathbb{R}^{14}
+\]
+The predicted probability for the $c$-th class is obtained via the sigmoid activation:
+\[
+\hat{y}_c = \sigma(z_c) = \frac{1}{1 + e^{-z_c}}
+\]
+
+\subsection{Loss Function}
+The model is optimized using Binary Cross-Entropy (BCE) loss evaluated independently over each class, which is standard for multi-label tasks where classes are not mutually exclusive:
+\[
+\mathcal{L}(\mathbf{y}, \mathbf{\hat{y}}) = - \frac{1}{14} \sum_{c=1}^{14} \left[ y_c \log(\hat{y}_c) + (1 - y_c) \log(1 - \hat{y}_c) \right]
+\]
+
+\section{Explainability via Grad-CAM}
+To elucidate the model's decision-making process, we employ Grad-CAM. For a chosen target class $c$, let $A^k$ represent the $k$-th feature map activation of the last convolutional layer. The channel-wise gradient weights $\alpha_k^c$ are computed via global average pooling of the gradients of the target logit $z_c$ with respect to the feature map $A^k$:
+\[
+\alpha_k^c = \frac{1}{Z} \sum_i \sum_j \frac{\partial z_c}{\partial A_{ij}^k}
+\]
+where $Z$ is the number of pixels in the feature map. The localization map $L^c_{\text{Grad-CAM}}$ is then formulated as a weighted combination of forward activation maps followed by a ReLU activation to retain only features that have a positive influence on the target class:
+\[
+L^c_{\text{Grad-CAM}} = \text{ReLU} \left( \sum_k \alpha_k^c A^k \right)
+\]
+This spatial map is subsequently upsampled to match the original image resolution and overlaid as a heatmap. It serves as a visual diagnostic tool to verify that the model relies on medically relevant anatomical regions rather than spurious background artifacts.
+
+\section{Evaluation and Conclusion}
+Performance is evaluated quantitatively using the Area Under the Receiver Operating Characteristic Curve (ROC-AUC) computed independently for each of the 14 pathologies. The DenseNet121 architecture, combined with transfer learning, achieves competitive discrimination. Qualitatively, Grad-CAM overlays successfully align with physician-annotated regions for diseases such as Cardiomegaly and Infiltration, thus enhancing the interpretability and trustworthiness of the Medical Radiomics application.
+
+\end{document}
