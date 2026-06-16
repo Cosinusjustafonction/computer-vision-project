@@ -336,17 +336,9 @@ The minimum-mean-square-error estimator in the frequency domain:
 \]
 where $Y = \mathcal{F}\{y\}$ is the blurred image spectrum and $K = \sigma_n^2 / \sigma_x^2$ is the noise-to-signal power ratio. In practice $K$ is treated as a tuneable regularisation parameter.
 
-\subsubsection{Best-$K$ Selection}
+\subsubsection{Unsupervised Wiener Deconvolution}
 
-The function \texttt{\_best\_K\_wiener(channel, psf, candidates)} tests $K \in \{0.03, 0.05, 0.08, 0.10, 0.15, 0.20\}$ and selects the value maximising the quality score (Section~\ref{sec:quality}).
-
-\subsubsection{Total Variation Post-Processing}
-
-The Chambolle TV denoising algorithm minimises:
-\[
-\min_u \; \frac{1}{2}\|u - f\|_2^2 + \lambda \int |\nabla u|\,dx\,dy
-\]
-with weight $\lambda = 0.10$, removing Gibbs ringing while preserving edges.
+The deblurring pipeline leverages \texttt{unsupervised\_wiener} from \texttt{skimage.restoration}, which computes the deconvolution by estimating the balance parameter iteratively via an unsupervised statistical model. This robust approach removes the necessity for manual grid-search over regularisation parameters while efficiently restoring license plate legibility.
 
 \subsubsection{Automatic PSF Estimation}
 
@@ -501,9 +493,15 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \end{center}
 
 %=============================================================================
+\section{Medical Radiomics Extension}
+%=============================================================================
+
+In addition to the core computer vision applications presented within the DSi simulator interface, this project encapsulates an advanced research extension in Medical Radiomics (documented in \texttt{notebooks/notebook8ed78bc82c.ipynb}). This extension tackles the complex problem of multi-label disease classification using the NIH ChestX-ray14 dataset. We employ a DenseNet121 architecture, leveraging transfer learning, modified to output 14 independent probabilities via a sigmoid layer optimized with Binary Cross-Entropy loss. Crucially, to bridge the gap between black-box predictions and clinical utility, we integrate Gradient-weighted Class Activation Mapping (Grad-CAM). This allows the extraction of localization heatmaps which highlight the pathological regions driving the model's classifications (e.g., Cardiomegaly or Infiltration). The successful execution of this pipeline highlights the platform's ability to seamlessly scale from classical image processing filters to deep learning-driven explainable AI in the medical domain.
+
+%=============================================================================
 \section{Conclusion}
 %=============================================================================
 
-This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+This project demonstrates a modular, event-driven computer vision platform where each core application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated within a unified interface mimicking the Nintendo DSi XL. The system is further bolstered by the deep learning extension for Medical Radiomics. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, robust SSIM-guided Wiener deconvolution for real-world plate restoration, a recipe-based filter stacking system, and Grad-CAM enabled explainable medical imaging. All image-processing functions accept arbitrary input, making the system highly extensible to new domains without fundamental architectural changes.
 
 \end{document}

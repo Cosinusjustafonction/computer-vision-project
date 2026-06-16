@@ -1,16 +1,19 @@
-# Computer Vision Project
+# DSi Simulator Computer Vision Project
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course. The interface visually mimics the dual-screen aesthetic of a Nintendo DSi XL, presenting a modular carousel of specialized computer vision applications.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Scope & Included Modules
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+The project encapsulates several core image processing pipelines within a unified simulation environment, alongside an advanced research extension.
+
+- **Barcode / QR Scanner**: image-based decoding using robust preprocessing and PyzBar, with OpenCV fallback logic.
+- **Document Scanner**: dynamic document contour detection, perspective transform correction, manual corner adjustment, and binarization/enhancement.
+- **Filters**: interactive image manipulation featuring custom convolutional kernel editing, preset geometric filters, and stacked visual effects.
+- **License Plate Deblurring**: blur parameter estimation (PSF length and angle) combined with Wiener deconvolution and SSIM-guided automated fallback for challenging real-world degradations, followed by text extraction via OCR.
+- **Medical Radiomics (Extension)**: documented in `notebooks/notebook8ed78bc82c.ipynb`, an advanced multi-label disease classification pipeline using DenseNet121 on the NIH ChestX-ray14 dataset, enhanced with Grad-CAM for explainable AI in medical imaging.
 
 ## Run
 
