@@ -501,9 +501,17 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \end{center}
 
 %=============================================================================
+\section{Medical Radiomics Extension}
+%=============================================================================
+
+\subsection{DenseNet121 and Grad-CAM}
+
+The project integrates a DenseNet121 architecture fine-tuned on the NIH ChestX-ray14 dataset to perform multi-label disease classification. Grad-CAM is used to generate spatial heatmaps highlighting key pathological regions, augmenting the core computer vision toolkit with a sophisticated deep-learning explainability feature.
+
+%=============================================================================
 \section{Conclusion}
 %=============================================================================
 
-This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+This project demonstrates a modular, event-driven computer vision platform functioning as a Nintendo DSi simulator. Each application---barcode decoding, document scanning, image filtering, motion deblurring, and medical radiomics---is encapsulated in its own class with well-defined mathematical models, separated entirely from the Pygame shell interface. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, a recipe-based filter stacking system, and Grad-CAM enabled DenseNet interpretation. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
 
 \end{document}
