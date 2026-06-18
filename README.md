@@ -11,6 +11,11 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 - **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
 - **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **Medical Radiomics**: DenseNet121-based multi-label classification with Grad-CAM for spatial explainability.
+
+## DSi Simulator Scope
+The overarching project functions as a Nintendo DSi simulator. The UI/UX mimics the classic Nintendo DSi interface using Pygame (`mainpage.py` and `app/components.py`) separated entirely from the core computer vision logic.
+Each app is instantiated via the Pygame event loop but all core computer vision processing is encapsulated within the UI component files (`app/*UI.py`) and corresponding Jupyter notebooks.
 
 ## Run
 
