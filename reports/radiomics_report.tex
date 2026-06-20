@@ -1,0 +1,48 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics - Disease Classification}
+\rfoot{\thepage}
+
+\title{\textbf{Medical Radiomics - Disease Classification}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+
+This report covers the advanced Medical Radiomics extension to the project, focusing on DenseNet121-based multi-label classification using the NIH ChestX-ray14 dataset.
+
+\section{Methodology}
+
+The pipeline involves:
+\begin{itemize}[nosep]
+    \item \textbf{Data Loading \& Preprocessing}: Multi-label encoding of 14 pathologies, train/val/test splits, and data augmentation transforms.
+    \item \textbf{Model Architecture}: A pretrained DenseNet121 fine-tuned for multi-label classification.
+    \item \textbf{Training}: Optimization using BCE loss, mixed-precision training for efficiency, and AUC metric tracking.
+    \item \textbf{Explainability}: Implementation of Grad-CAM (Gradient-weighted Class Activation Mapping) to generate heatmap visualizations overlaying X-ray images, providing interpretability for the model's predictions.
+\end{itemize}
+
+\section{Conclusion}
+
+The DenseNet121 model successfully classifies multiple pathologies simultaneously, and Grad-CAM visualizations offer valuable insights into the decision-making process by highlighting relevant regions in the X-rays.
+
+\end{document}

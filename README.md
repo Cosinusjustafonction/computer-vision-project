@@ -1,16 +1,21 @@
-# Computer Vision Project
+# DSi Simulator Computer Vision Project
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+A cohesive desktop computer vision suite simulating the interface of a Nintendo DSi XL, built with Pygame, OpenCV, NumPy, and scikit-image for a 4th-year computer vision course.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Project Scope
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+The project encapsulates several independent computer vision modules within a unified, interactive shell. The event-driven architecture manages seamless transitions between a horizontally scrolling carousel menu and individual application screens, mimicking the classic DSi experience with a matte white and light gray aesthetic.
+
+## Included Modules
+
+- **Barcode / QR Scanner**: Image-based decoding combining a from-scratch gradient and morphological analysis method with OpenCV and `pyzbar` fallback logic.
+- **Document Scanner**: Automatic document boundary detection and perspective rectification, utilizing Canny edge detection, polygonal approximation, and projective transformations.
+- **Filters**: An Instagram-style image processing module for custom 2D convolution kernel editing, non-linear filters (median, bilateral), color space transformations, and stacked aesthetic effects.
+- **License Plate Deblurring**: A frequency-domain deconvolution pipeline using unsupervised Wiener filtering to estimate Point Spread Functions and restore motion-blurred license plates, supplemented by an OCR verification stage.
+- **Medical Radiomics**: A deep learning extension utilizing a fine-tuned DenseNet121 model for multi-label disease classification on the NIH ChestX-ray14 dataset, featuring Grad-CAM heatmaps for explainable AI.
 
 ## Run
 
