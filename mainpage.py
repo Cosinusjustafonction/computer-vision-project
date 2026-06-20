@@ -11,16 +11,17 @@ pygame.init()
 # ── Shell layout constants ──────────────────────────────────────────────────
 WIN_W, WIN_H = 1000, 1000
 SHELL_OVERFLOW = 60          # body extends this far past each window edge
-SHELL_COL      = (109, 26, 42)
-SHELL_DARK     = (75, 15, 28)
-SHELL_MID      = (130, 40, 58)
-SHELL_SHAD     = (50, 8, 18)
-BG_COL         = (18, 12, 18)
-BEZEL_COL      = (18, 12, 18)
-BTN_ABXY       = (200, 200, 210)
-BTN_DPAD       = (28, 22, 35)
-BTN_SMALL      = (155, 130, 140)
-HINGE_COL      = (85, 18, 32)
+# Nintendo DSi matte white / light gray aesthetic
+SHELL_COL      = (240, 240, 240) # Matte white
+SHELL_DARK     = (200, 200, 205) # Light gray shadows
+SHELL_MID      = (220, 220, 225) # Mid-gray highlights
+SHELL_SHAD     = (180, 180, 185) # Deeper gray shadows
+BG_COL         = (20, 20, 25)    # Background behind the shell
+BEZEL_COL      = (240, 240, 240) # Bezels match shell
+BTN_ABXY       = (250, 250, 250) # Very light gray/white buttons
+BTN_DPAD       = (230, 230, 235) # Light gray D-pad
+BTN_SMALL      = (220, 220, 220) # Start/Select
+HINGE_COL      = (230, 230, 230) # Hinge color
 
 # Screen areas (where content goes)
 TOP_RECT = pygame.Rect(100, 50, 800, 430)
