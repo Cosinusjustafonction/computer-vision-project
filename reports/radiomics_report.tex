@@ -1,0 +1,75 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Advanced Medical Radiomics}
+\rfoot{\thepage}
+
+\begin{document}
+
+\section*{Advanced Medical Radiomics: Multi-Label Disease Classification}
+
+\subsection*{1. Introduction}
+The Medical Radiomics application addresses the complex task of multi-label disease classification from chest X-rays. Using the comprehensive NIH ChestX-ray14 dataset, which contains approximately 112,000 frontal-view X-ray images, this module is capable of identifying and localizing 14 different thoracic pathologies. The classification framework utilizes a fine-tuned DenseNet121 architecture, combined with Gradient-weighted Class Activation Mapping (Grad-CAM) to provide transparent and explainable diagnostic predictions.
+
+\subsection*{2. Methodology and Preprocessing}
+The core mathematical challenge lies in addressing the multi-label nature of the dataset. Unlike multi-class classification where classes are mutually exclusive, a single patient may exhibit multiple concurrent conditions.
+Let $x \in \mathbb{R}^{H \times W \times C}$ be an input X-ray image and $y = [y_1, y_2, \dots, y_{14}] \in \{0, 1\}^{14}$ represent the multi-hot encoded ground truth label vector, where $y_i = 1$ if the $i$-th pathology is present and $0$ otherwise.
+
+To standardize the inputs for the network, each image undergoes a series of preprocessing transformations, including resizing to $224 \times 224$, conversion to tensors, and intensity normalization based on ImageNet statistics:
+\begin{equation}
+x_{norm} = \frac{x - \mu}{\sigma}
+\end{equation}
+where $\mu$ and $\sigma$ are the mean and standard deviation, respectively.
+
+\subsection*{3. DenseNet121 Architecture}
+DenseNet121 was selected for its efficient parameter utilization and its ability to alleviate the vanishing-gradient problem. In a standard Convolutional Neural Network, the $l$-th layer receives the feature maps from the $(l-1)$-th layer. In a Dense Convolutional Network, the $l$-th layer receives the feature maps of all preceding layers:
+\begin{equation}
+x_l = H_l([x_0, x_1, \dots, x_{l-1}])
+\end{equation}
+where $H_l(\cdot)$ represents a composite function of operations including Batch Normalization, ReLU activation, and Convolution, and $[\dots]$ denotes the concatenation of the feature maps.
+
+The model is initialized with weights pre-trained on ImageNet. The final classification head is replaced by a fully connected layer with 14 output neurons, matching the number of target pathologies.
+
+\subsection*{4. Loss Function and Training}
+To train the multi-label model, we employ the Binary Cross-Entropy (BCE) loss independently across each of the 14 classes. The total loss $\mathcal{L}$ for a batch of size $N$ is defined as:
+\begin{equation}
+\mathcal{L} = -\frac{1}{N} \sum_{n=1}^N \sum_{c=1}^{14} \Big[ y_{n,c} \log(\hat{y}_{n,c}) + (1 - y_{n,c}) \log(1 - \hat{y}_{n,c}) \Big]
+\end{equation}
+where $\hat{y}_{n,c} = \sigma(z_{n,c})$ is the predicted probability for class $c$, obtained by applying the sigmoid activation $\sigma(\cdot)$ to the raw logit $z_{n,c}$ outputted by the network. This formulation treats the prediction of each pathology as an independent binary classification problem.
+
+Optimization is performed using standard gradient descent algorithms (e.g., Adam or SGD) with mixed-precision training to enhance memory efficiency and computational speed. The model's performance is rigorously evaluated using the Area Under the Receiver Operating Characteristic Curve (ROC-AUC) for each individual pathology.
+
+\subsection*{5. Explainability via Grad-CAM}
+A critical requirement in medical imaging is interpretability. To ensure the model focuses on clinically relevant regions rather than learning spurious correlations, we utilize Gradient-weighted Class Activation Mapping (Grad-CAM).
+
+Grad-CAM produces a coarse localization map highlighting the important regions in the image for predicting a specific target concept $c$. First, we compute the gradient of the score for class $c$, $y^c$ (before the sigmoid activation), with respect to the feature map activations $A^k$ of the last convolutional layer. These gradients are globally average-pooled to obtain the neuron importance weights $\alpha_k^c$:
+\begin{equation}
+\alpha_k^c = \frac{1}{Z} \sum_i \sum_j \frac{\partial y^c}{\partial A_{i,j}^k}
+\end{equation}
+where $Z$ is the number of pixels in the feature map.
+
+The final Grad-CAM heat-map $L_{\text{Grad-CAM}}^c$ is calculated by performing a weighted combination of forward activation maps, followed by a ReLU to keep only the features that have a positive influence on the class of interest:
+\begin{equation}
+L_{\text{Grad-CAM}}^c = \operatorname{ReLU} \left( \sum_k \alpha_k^c A^k \right)
+\end{equation}
+
+The resulting heat-map is then upsampled to the size of the original input image and overlaid, providing visual validation that the model's predictions align with underlying anatomical structures and pathological indicators.
+
+\subsection*{6. Conclusion}
+The Advanced Medical Radiomics module successfully bridges advanced deep learning methodologies with medical imaging diagnostics. By combining the DenseNet121 architecture with Grad-CAM visualization, it ensures robust multi-label classification of chest pathologies while maintaining the high level of transparency required for clinical decision support systems.
+
+\end{document}
