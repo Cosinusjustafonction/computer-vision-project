@@ -5,12 +5,18 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
+
+## Scope
+
+The DSi Simulator is an educational desktop application designed to recreate the look and feel of the Nintendo DSi XL interface while serving as a platform for demonstrating applied computer vision techniques. Built primarily with Pygame for the UI and OpenCV/NumPy for processing, it isolates the user interface logic from the core computer vision algorithms. The project acts as a unified hub for various image processing tasks developed during a computer vision course, ranging from basic filtering and thresholding to more complex tasks like document perspective correction, motion deblurring, and deep learning-based radiomics classification.
+
 ## Included modules
 
 - **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
 - **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **Medical Radiomics**: DenseNet121 multi-label classification and Grad-CAM explainability for NIH ChestX-ray14 dataset.
+- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, and OCR.
 
 ## Run
 

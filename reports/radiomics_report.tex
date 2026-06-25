@@ -1,0 +1,79 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{float}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics (DenseNet121 \& Grad-CAM)}
+\rfoot{\thepage}
+
+\begin{document}
+
+\begin{center}
+    \vspace*{1em}
+    {\Large \textbf{Medical Radiomics:\\ Multi-Label Disease Classification \& Explainability}}\\[0.8em]
+    {\large Ilyass El Mesbahi}\\[0.5em]
+    {Computer Vision Course Project -- Windmakers Team}
+    \vspace*{1.5em}
+\end{center}
+
+\section{Introduction}
+The Medical Radiomics module explores the application of advanced computer vision techniques to the medical imaging domain. Specifically, this module focuses on the multi-label classification of chest X-rays using the NIH ChestX-ray14 dataset, which comprises approximately 112,000 images annotated with 14 distinct pathologies (e.g., Atelectasis, Cardiomegaly, Effusion, Infiltration, etc.). Given the critical nature of clinical applications, providing explainability alongside predictions is paramount. Therefore, this module integrates Gradient-weighted Class Activation Mapping (Grad-CAM) to visualize and explain the model's decision-making process.
+
+\section{Methodology}
+
+\subsection{Data Preprocessing and Multi-Label Setup}
+The NIH ChestX-ray14 dataset poses a multi-label classification problem, where a single patient scan can exhibit multiple concurrent pathologies. To frame this mathematically, let $\mathbf{x} \in \mathbb{R}^{H \times W \times C}$ represent an input X-ray image and $\mathbf{y} \in \{0, 1\}^{K}$ represent the ground-truth binary label vector for $K=14$ pathologies. The model learns a mapping $f_\theta: \mathbf{x} \rightarrow \hat{\mathbf{y}}$, where $\hat{\mathbf{y}} \in [0, 1]^K$ represents the predicted probabilities for each class.
+
+Images are resized to $224 \times 224$ pixels and normalized using standard ImageNet channel statistics (mean $\mu = [0.485, 0.456, 0.406]$, standard deviation $\sigma = [0.229, 0.224, 0.225]$). Data augmentation, including random horizontal flips and mild rotations, is applied during training to improve generalization.
+
+\subsection{DenseNet121 Architecture}
+The core classification model is based on the Dense Convolutional Network (DenseNet) architecture, specifically DenseNet121, pre-trained on ImageNet. DenseNet introduces dense connectivity patterns where each layer receives feature maps from all preceding layers. Let $\mathbf{z}_l$ be the output of the $l$-th layer; it is computed as:
+\begin{equation}
+    \mathbf{z}_l = H_l([\mathbf{z}_0, \mathbf{z}_1, \dots, \mathbf{z}_{l-1}])
+\end{equation}
+where $[\dots]$ denotes channel-wise concatenation and $H_l(\cdot)$ is a composite function of Batch Normalization, ReLU activation, and a $3 \times 3$ convolution. This architecture encourages feature reuse, substantially reduces the number of parameters, and mitigates the vanishing-gradient problem, making it highly effective for medical image analysis where datasets might have class imbalances.
+
+The final classification layer is modified to output $K=14$ logits. Instead of a softmax function which assumes mutually exclusive classes, an independent sigmoid activation is applied to each logit:
+\begin{equation}
+    \hat{y}_k = \sigma(z_k) = \frac{1}{1 + e^{-z_k}} \quad \text{for } k = 1, \dots, 14
+\end{equation}
+
+\subsection{Loss Function and Training}
+The model is optimized using the Binary Cross-Entropy (BCE) loss function averaged over all $K$ classes:
+\begin{equation}
+    \mathcal{L}(\mathbf{y}, \hat{\mathbf{y}}) = -\frac{1}{K} \sum_{k=1}^{K} \left[ y_k \log(\hat{y}_k) + (1 - y_k) \log(1 - \hat{y}_k) \right]
+\end{equation}
+Training leverages mixed-precision (using PyTorch's \texttt{autocast}) to accelerate computation and reduce memory footprint while maintaining numerical stability. The primary evaluation metric is the Area Under the Receiver Operating Characteristic Curve (ROC-AUC), computed per-class and then averaged (macro-AUC).
+
+\subsection{Explainability via Grad-CAM}
+To interpret the model's predictions, we implement Grad-CAM. For a given input image and a chosen target class $c$ (e.g., Pneumonia), we analyze the final convolutional layer of the DenseNet feature extractor, which outputs a set of feature maps $A \in \mathbb{R}^{C \times U \times V}$, where $A^k$ represents the $k$-th feature map.
+
+We compute the gradient of the unnormalized logit score $y^c$ with respect to the feature maps $A^k$. These gradients are global-average-pooled to obtain importance weights $\alpha_k^c$:
+\begin{equation}
+    \alpha_k^c = \frac{1}{Z} \sum_{i} \sum_{j} \frac{\partial y^c}{\partial A_{ij}^k}
+\end{equation}
+where $Z = U \times V$ is the number of pixels in the feature map. The weights $\alpha_k^c$ signify the "importance" of feature map $k$ for the target class $c$.
+
+The final Grad-CAM heatmap $L_{\text{Grad-CAM}}^c$ is formed by computing a weighted combination of the forward activation maps, followed by a ReLU activation to retain only features that have a positive influence on the class of interest:
+\begin{equation}
+    L_{\text{Grad-CAM}}^c = \text{ReLU} \left( \sum_{k} \alpha_k^c A^k \right)
+\end{equation}
+The resulting coarse heatmap is then upsampled to the original image resolution (e.g., using bilinear interpolation) and overlaid using a colormap (e.g., JET) to highlight the regions the model focused on when predicting pathology $c$.
+
+\section{Results and Visualizations}
+The DenseNet121 model successfully learns to identify multiple concurrent pathologies. Quantitative evaluation via ROC-AUC demonstrates competitive performance across the 14 classes. Qualitatively, the Grad-CAM heatmaps align well with clinical expectations, consistently localizing relevant findings such as opacities in Atelectasis or enlarged heart boundaries in Cardiomegaly. These explainability outputs are crucial for building trust in computer-aided diagnosis systems, as they provide a transparent view into the model's learned feature representations.
+
+\section{Conclusion}
+The Medical Radiomics module highlights the application of state-of-the-art deep learning architectures (DenseNet121) and explainability techniques (Grad-CAM) to multi-label medical image classification. The successful integration of these methods demonstrates the platform's capability to tackle complex, real-world computer vision tasks while prioritizing model interpretability.
+
+\end{document}

@@ -7,7 +7,7 @@ APP_SPECS = [
     ("Document Scanner", "documentscanner.png"),
     ("Filters", "filters.png"),
     ("License Plate", "liscenceplate.png"),
-    ("Scene Stitcher", "scenestitcher.png"),
+
 ]
 
 ICON_SIZE = 130          # side icon box size
