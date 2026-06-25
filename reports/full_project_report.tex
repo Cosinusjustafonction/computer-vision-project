@@ -491,7 +491,6 @@ Canny edges & cameraUI, licenseUI & $|\nabla I| > \tau_{\text{hi}} \Rightarrow$ 
 Hough transform & cameraUI & $\rho = x\cos\theta + y\sin\theta$ \\
 Otsu threshold & cameraUI & $\tau^* = \arg\min \sigma_w^2(\tau)$ \\
 Convolution & filterUI, utils & $(I*K)(x,y) = \sum\sum I \cdot K$ \\
-TV denoising & licenseUI & $\min \frac{1}{2}\|u-f\|^2 + \lambda\|\nabla u\|_1$ \\
 CLAHE & multiple & Clip-limited adaptive histogram eq. \\
 Bilateral filter & cameraUI, licenseUI & $I_p' = \frac{\sum_q G_s(\|p-q\|)\,G_r(|I_p-I_q|)\,I_q}{\sum_q \cdots}$ \\
 Sepia transform & utils & $\mathbf{I}' = \mathbf{S}\,\mathbf{I}$, $\mathbf{S}\in\mathbb{R}^{3\times3}$ \\
@@ -501,9 +500,25 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \end{center}
 
 %=============================================================================
-\section{Conclusion}
-%=============================================================================
+
+\section{5. Medical Radiomics Extension (DenseNet121 \& Grad-CAM)}
+
+\subsection{Objective}
+To apply advanced computer vision techniques to the medical domain, specifically multi-label classification of chest X-rays from the NIH ChestX-ray14 dataset.
+
+\subsection{Methodology}
+\begin{itemize}
+    \item \textbf{Model Architecture:} A pre-trained DenseNet121 model was fine-tuned to classify 14 distinct pathologies simultaneously using Binary Cross-Entropy (BCE) loss. DenseNet's dense connectivity allows for strong feature reuse and vanishing gradient mitigation.
+    \item \textbf{Explainability (Grad-CAM):} Gradient-weighted Class Activation Mapping (Grad-CAM) was implemented to provide visual explanations for the model's predictions. The technique computes the gradient of the target class score with respect to the final convolutional layer's feature maps, yielding a localization map highlighting the regions most important for the prediction.
+    \item \textbf{Multi-Label Setup:} Each image can have multiple positive labels, making sigmoid activations with BCE loss the appropriate choice, evaluated primarily using the Area Under the ROC Curve (AUC).
+\end{itemize}
+
+\subsection{Conclusion}
+The Medical Radiomics module demonstrates the capability of the suite to extend beyond traditional image processing into modern deep learning applications. Grad-CAM visualizations provide critical interpretability for clinical adoption, effectively highlighting disease-specific regions in the X-rays.
+
+
+\section{6. Synthesis and Conclusion}
+This comprehensive computer vision suite, built by Ilyass El Mesbahi, integrates a variety of applications demonstrating fundamental and advanced concepts. From basic image decoding to perspective corrections, spatial filtering, motion deblurring, and deep learning-based radiomics, the platform showcases a broad spectrum of techniques essential for modern computer vision engineering.
 
 This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
-
 \end{document}
