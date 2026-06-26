@@ -1,16 +1,18 @@
-# Computer Vision Project
+# Computer Vision Project: DSi Simulator
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course. It recreates the Nintendo DSi XL interface to host various computer vision applications.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Scope & Included Modules
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+This project integrates several computer vision applications within a unified, event-driven Nintendo DSi simulator shell:
+
+- **Barcode / QR Scanner**: Image-based decoding with multiple preprocessing passes and OpenCV fallback logic, exploring contour hierarchies and morphological operations.
+- **Document Scanner**: Automatic document boundary detection using Canny edge detection and polygon approximation, followed by planar homography for perspective correction.
+- **Filters**: A modular image processing pipeline supporting custom 2D convolutions, non-linear edge-preserving filters (bilateral/median), and color space transformations to emulate social media filters.
+- **License Plate Deblurring**: Addresses motion blur using frequency-domain analysis to estimate the Point Spread Function (PSF), applying Wiener deconvolution with an SSIM-guided fallback for optimal restoration.
 
 ## Run
 
@@ -41,27 +43,21 @@ Controls in the desktop app:
 ## Structure
 
 ```text
-mainpage.py       # desktop entry point
+mainpage.py       # desktop entry point (UI shell)
 app/              # application modules and shared helpers
 assets/           # icons used by the carousel
 sample_images/    # local test images used by the app and scripts
 scripts/          # standalone experiment scripts
 notebooks/        # notebook prototypes and experiments
-reports/          # LaTeX reports and compiled PDFs
+reports/          # LaTeX reports synthesizing the math behind each module
 ```
 
 ## Notes
 
 - EasyOCR downloads its model files on first use into `~/.EasyOCR/`.
 - `pyzbar` requires `zbar` on the host system. On macOS: `brew install zbar`.
-- The deblurring module includes conservative fallback logic for difficult real-world images to avoid unstable restorations.
+- The UI color scheme is designed to mimic the matte white/light gray aesthetic of the Nintendo DSi XL white version.
 
 ## Reports
 
-Compiled PDFs are stored in `reports/`. To rebuild the main report:
-
-```bash
-cd reports
-pdflatex full_project_report.tex
-pdflatex full_project_report.tex
-```
+Compiled PDFs and LaTeX source files detailing the mathematical foundations of the computer vision techniques are stored in `reports/`.
