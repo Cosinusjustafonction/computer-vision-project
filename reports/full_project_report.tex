@@ -411,8 +411,32 @@ with $\alpha = (\text{SSIM} - 0.45) / 0.30$.
 
 OCR runs in a daemon thread to keep the UI responsive.
 
+
+%=============================================================================
+\section{Medical Radiomics}
+%=============================================================================
+
+\subsection{Multi-Label Disease Classification}
+The project also explores the medical domain through a notebook-based application for multi-label classification of chest X-rays using the NIH ChestX-ray14 dataset.
+
+\subsubsection{Model Architecture}
+A DenseNet121 architecture is employed to predict 14 distinct pathologies. The DenseNet block connects every layer to every subsequent layer, encouraging feature reuse and mitigating the vanishing-gradient problem. The final layer is adapted to output 14 logits.
+
+\subsubsection{Training and Loss}
+Given the multi-label nature of the task, the network is trained using Binary Cross-Entropy with Logits loss:
+\[ \mathcal{L}_c = - \left[ y_c \log(\sigma(z_c)) + (1 - y_c) \log(1 - \sigma(z_c)) \right] \]
+The model leverages mixed-precision training for efficiency and is evaluated using ROC-AUC due to class imbalances.
+
+\subsubsection{Explainability with Grad-CAM}
+Gradient-weighted Class Activation Mapping (Grad-CAM) provides interpretability by localising the pathology. The neuron importance weights are computed as:
+\[ \alpha_k^c = \frac{1}{Z} \sum_i \sum_j \frac{\partial y^c}{\partial A_{ij}^k} \]
+These weights are linearly combined with the forward activation maps and passed through a ReLU function to yield the final heatmap:
+\[ L_{\text{Grad-CAM}}^c = \text{ReLU} \left( \sum_k \alpha_k^c A^k \right) \]
+This allows the system to highlight the exact regions within the X-ray that contributed to its diagnosis.
+
 %=============================================================================
 \section{Shared Utilities}
+
 %=============================================================================
 
 \subsection{Module: \texttt{utils.py}}
@@ -504,6 +528,6 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \section{Conclusion}
 %=============================================================================
 
-This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+This project demonstrates a modular, event-driven computer vision platform packaged creatively within a Nintendo DSi XL hardware simulation shell. Each interactive application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class, seamlessly integrating complex image processing algorithms into a retro-themed, user-friendly interface. Furthermore, the standalone medical radiomics component highlights the versatility of modern deep learning architectures like DenseNet121 and Grad-CAM for complex, interpretable clinical tasks. The shared utility layer ensures code reuse, while the desktop interface provides a cohesive, engaging entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection, SSIM-guided Wiener deconvolution, a recipe-based filter stacking system, and multi-label medical disease prediction.
 
 \end{document}

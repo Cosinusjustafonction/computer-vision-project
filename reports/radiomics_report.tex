@@ -1,0 +1,75 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics}
+\rfoot{\thepage}
+
+\title{\textbf{Medical Radiomics: Chest X-Ray Disease Classification}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+
+This component of the computer vision project focuses on medical radiomics. Specifically, it implements a multi-label classification pipeline for detecting 14 different pathologies from chest X-ray images using the NIH ChestX-ray14 dataset. The system employs a deep convolutional neural network, specifically DenseNet121, augmented with Gradient-weighted Class Activation Mapping (Grad-CAM) to provide visual explainability for its predictions.
+
+\section{Methodology}
+
+\subsection{Data Processing}
+
+The NIH ChestX-ray14 dataset contains approximately 112,000 images with 14 distinct pathology labels (e.g., Atelectasis, Cardiomegaly, Effusion, Infiltration). Given that a single patient may present multiple conditions simultaneously, the problem is framed as multi-label classification.
+\begin{enumerate}[nosep]
+    \item \textbf{Label Encoding}: The pathology labels are extracted and binarised into a 14-dimensional multi-hot vector $y \in \{0, 1\}^{14}$.
+    \item \textbf{Image Transforms}: Images are resized, converted to RGB (as required by pretrained models), center-cropped, and normalised using ImageNet statistics: $\mu = [0.485, 0.456, 0.406]$, $\sigma = [0.229, 0.224, 0.225]$.
+\end{enumerate}
+
+\subsection{DenseNet121 Architecture}
+
+The selected model is \textbf{DenseNet121}, chosen for its parameter efficiency and ability to mitigate the vanishing-gradient problem via dense connectivity. In a DenseNet block, the $l^\text{th}$ layer receives the feature maps of all preceding layers:
+\[ x_l = H_l([x_0, x_1, \ldots, x_{l-1}]) \]
+where $H_l(\cdot)$ is a composite function of Batch Normalisation, ReLU, and Convolution, and $[\cdot]$ denotes concatenation. The model is fine-tuned by replacing the final classification layer with a fully connected layer outputting 14 logits.
+
+\subsection{Loss Function and Training}
+
+Since the task is multi-label classification, the appropriate objective function is the \textbf{Binary Cross-Entropy with Logits (BCEWithLogitsLoss)}, computed independently for each class $c \in \{1, \dots, 14\}$:
+\[ \mathcal{L}_c = - \left[ y_c \log(\sigma(z_c)) + (1 - y_c) \log(1 - \sigma(z_c)) \right] \]
+where $y_c$ is the binary ground truth and $\sigma(z_c)$ is the sigmoid probability derived from the logit $z_c$. The total loss is the mean over all classes and batch samples.
+
+Training leverages \textbf{mixed-precision} (\texttt{torch.cuda.amp}) to accelerate computation and reduce memory usage without sacrificing model accuracy. The evaluation metric is the \textbf{Area Under the Receiver Operating Characteristic Curve (ROC-AUC)}, which is well-suited for imbalanced datasets.
+
+\subsection{Explainability: Grad-CAM}
+
+To build trust in the model's predictions, Grad-CAM (Gradient-weighted Class Activation Mapping) is implemented to highlight the image regions most influential for a specific class prediction.
+
+1. Compute the gradient of the score $y^c$ for class $c$ with respect to the feature map activations $A^k$ of the last convolutional layer.
+2. Compute the neuron importance weights $\alpha_k^c$ via global average pooling of these gradients:
+\[ \alpha_k^c = \frac{1}{Z} \sum_i \sum_j \frac{\partial y^c}{\partial A_{ij}^k} \]
+where $Z$ is the number of pixels in the feature map.
+3. Compute the final Grad-CAM heatmap $L_{\text{Grad-CAM}}^c$ as a weighted combination of forward activation maps, followed by a ReLU to keep only positive influences:
+\[ L_{\text{Grad-CAM}}^c = \text{ReLU} \left( \sum_k \alpha_k^c A^k \right) \]
+
+The resulting low-resolution heatmap is then upsampled to the original image dimensions and overlaid on the X-ray using a colour map (e.g., JET) to provide a visually interpretable diagnosis.
+
+\section{Conclusion}
+
+The medical radiomics notebook demonstrates the application of modern deep learning architectures to complex clinical tasks. By combining the representational power of DenseNet121 with the interpretability of Grad-CAM, the pipeline not only predicts multiple concurrent pathologies but also provides visual evidence for its decisions, which is a critical requirement in the medical domain.
+
+\end{document}
