@@ -11,16 +11,16 @@ pygame.init()
 # ── Shell layout constants ──────────────────────────────────────────────────
 WIN_W, WIN_H = 1000, 1000
 SHELL_OVERFLOW = 60          # body extends this far past each window edge
-SHELL_COL      = (109, 26, 42)
-SHELL_DARK     = (75, 15, 28)
-SHELL_MID      = (130, 40, 58)
-SHELL_SHAD     = (50, 8, 18)
+SHELL_COL      = (240, 240, 245)
+SHELL_DARK     = (200, 200, 205)
+SHELL_MID      = (220, 220, 225)
+SHELL_SHAD     = (180, 180, 185)
 BG_COL         = (18, 12, 18)
 BEZEL_COL      = (18, 12, 18)
 BTN_ABXY       = (200, 200, 210)
 BTN_DPAD       = (28, 22, 35)
 BTN_SMALL      = (155, 130, 140)
-HINGE_COL      = (85, 18, 32)
+HINGE_COL      = (210, 210, 215)
 
 # Screen areas (where content goes)
 TOP_RECT = pygame.Rect(100, 50, 800, 430)
@@ -147,15 +147,23 @@ def draw_shell(surface, open_amount=1.0):
         pygame.draw.ellipse(surface, (90, 70, 78), rect, 1)
 
     # ── Camera dot ──
-    pygame.draw.circle(surface, (20, 20, 24), (WIN_W // 2, 20), 8)
-    pygame.draw.circle(surface, (40, 60, 80), (WIN_W // 2, 20), 5)
-    pygame.draw.circle(surface, (160, 200, 220), (WIN_W // 2 - 1, 19), 2)
+    # Outer bezel
+    pygame.draw.circle(surface, (180, 180, 185), (WIN_W // 2, 20), 10)
+    # Lens surround
+    pygame.draw.circle(surface, (30, 30, 35), (WIN_W // 2, 20), 8)
+    # Inner lens
+    pygame.draw.circle(surface, (10, 10, 15), (WIN_W // 2, 20), 5)
+    # Lens highlight
+    pygame.draw.circle(surface, (180, 220, 240), (WIN_W // 2 - 2, 18), 2)
+    # Microphone dot
+    pygame.draw.circle(surface, (180, 180, 185), (WIN_W // 2 + 25, 20), 2)
 
     # ── Power LED ──
     on = (pygame.time.get_ticks() // 1200) % 2 == 0
-    col = (60, 200, 80) if on else (20, 60, 25)
-    pygame.draw.circle(surface, col, (WIN_W - 22, WIN_H - 24), 5)
-    pygame.draw.circle(surface, (10, 10, 10), (WIN_W - 22, WIN_H - 24), 5, 1)
+    col = (60, 220, 80) if on else (30, 80, 40)
+    pygame.draw.circle(surface, col, (WIN_W - 22, WIN_H - 24), 4)
+    # LED bezel
+    pygame.draw.circle(surface, (180, 180, 185), (WIN_W - 22, WIN_H - 24), 5, 1)
 
 
 def draw_screen_glow(surface):
