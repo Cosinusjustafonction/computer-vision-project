@@ -12,6 +12,14 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
 - **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
 
+## Project Scope
+The DSi Simulator project aims to encapsulate a suite of advanced computer vision algorithms within an interactive, nostalgic graphical user interface inspired by the Nintendo DSi XL. The goal is to demonstrate practical applications of computer vision theory in real-world scenarios:
+- **Barcode & QR Decoding**: Shows feature extraction and geometric pattern matching.
+- **Document Scanning**: Showcases edge detection, contour analysis, and perspective (homography) transformations.
+- **Image Filters**: Demonstrates spatial convolutions, non-linear filtering, and color space manipulations.
+- **License Plate Deblurring**: Focuses on frequency-domain processing, point spread function (PSF) estimation, and Wiener deconvolution for image restoration.
+By combining these tools in a single simulator, the project provides an engaging, educational sandbox for exploring the mathematics and algorithms behind modern computer vision.
+
 ## Run
 
 Install the main dependencies:
