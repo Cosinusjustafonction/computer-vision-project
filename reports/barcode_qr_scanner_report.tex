@@ -1,97 +1,49 @@
-\documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{amsmath,amssymb}
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
 \usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{enumitem}
 \usepackage{hyperref}
-\usepackage{xcolor}
-\usepackage{fancyhdr}
-\usepackage{titlesec}
 
-\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
-\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
-
-\pagestyle{fancy}
-\fancyhf{}
-\rhead{Ilyass El Mesbahi -- Windmakers}
-\lhead{Barcode \& QR Code Scanner}
-\rfoot{\thepage}
-
-\title{\textbf{Barcode and QR Code Scanner}\\[4pt]
-\large Computer Vision Project Report}
-\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
-\date{\today}
+\title{Barcode and QR Code Scanner \\ \large DSi Simulator Computer Vision Suite}
+\author{Ilyass El Mesbahi}
+\date{}
 
 \begin{document}
+
 \maketitle
-\thispagestyle{fancy}
 
 \section{Introduction}
+This report details the implementation of the Barcode and QR Code Scanner application, a core component of the DSi Simulator project. The module localises and decodes 1-D barcodes and 2-D QR codes from still images. It combines a ground-up morphological detection algorithm with robust external decoding libraries to ensure both educational depth and practical utility.
 
-This project implements a barcode and QR code detection and decoding pipeline using two complementary approaches: a \textbf{from-scratch} method based on gradient analysis and morphological processing, and a \textbf{library-assisted} method using OpenCV's QR detector and the \texttt{pyzbar} library. The system localises code regions in arbitrary images and decodes their payloads.
+\section{Preprocessing and Edge Detection}
+Before analysis, images undergo several preprocessing steps to suppress high-frequency noise and enhance contrast. The color information is discarded in favor of grayscale, and Contrast Limited Adaptive Histogram Equalization (CLAHE) is applied. Finally, a Gaussian blur with a $5 \times 5$ kernel reduces noise.
 
-\section{Methodology}
+\subsection{Sobel Gradients for 1-D Barcodes}
+For 1-D barcodes, the alternating parallel bars present strong gradient signals in one direction. We compute the horizontal and vertical Sobel gradients ($G_x$ and $G_y$). By taking the difference $|G_x| - |G_y|$, we can highlight regions with high horizontal frequency (typical of barcodes) while suppressing vertical edges. The resulting map is then thresholded using Otsu's method to produce a binary mask.
 
-\subsection{Preprocessing}
+\section{Localisation Methods}
 
-Input images undergo a three-stage preprocessing pipeline:
-\begin{enumerate}[nosep]
-    \item \textbf{Greyscale conversion} -- removes colour information irrelevant to structural detection.
-    \item \textbf{CLAHE histogram equalisation} -- adaptive contrast enhancement (clip limit 2.0, tile grid $8\times8$) that outperforms global equalisation on unevenly lit images.
-    \item \textbf{Gaussian blur} ($5\times5$) -- suppresses high-frequency noise before gradient computation.
+\subsection{1-D Barcode Localisation (From Scratch)}
+The binary mask derived from the gradient difference $|G_x| - |G_y|$ typically contains fragmented gaps between the parallel bars. We use morphological operations to consolidate these regions:
+\begin{enumerate}
+    \item \textbf{Morphological Closing:} A wide rectangular structuring element bridges the horizontal gaps between the vertical bars.
+    \item \textbf{Morphological Erosion and Dilation:} Repeated erosion and dilation remove isolated noise.
+    \item \textbf{Contour Extraction:} We extract contours using \texttt{cv2.findContours}, filtering by minimum area and an aspect ratio $\ge 1.5$.
+    \item \textbf{Bounding Box Fit:} We compute the minimum area rotated rectangle (\texttt{cv2.minAreaRect}) to localise the barcode even if the image is skewed.
 \end{enumerate}
 
-\subsection{Edge Detection and Gradient Analysis}
-
-Sobel operators compute horizontal ($G_x$) and vertical ($G_y$) image gradients:
-\[
-G_x = \begin{bmatrix}-1&0&1\\-2&0&2\\-1&0&1\end{bmatrix} * I, \qquad
-G_y = \begin{bmatrix}-1&-2&-1\\0&0&0\\1&2&1\end{bmatrix} * I
-\]
-
-The gradient magnitude $G = \sqrt{G_x^2 + G_y^2}$ highlights all edges. For barcode-specific detection, the \textbf{directional difference} $|G_x| - |G_y|$ produces high values where horizontal stripes dominate (the parallel bars of a 1-D barcode), providing a cheap region-of-interest mask.
-
-\subsection{Barcode Localisation -- From Scratch}
-
-\begin{enumerate}[nosep]
-    \item Compute $|G_x| - |G_y|$ and apply Otsu thresholding to obtain a binary mask.
-    \item \textbf{Morphological closing} with a wide rectangular kernel ($w/25 \times h/50$) bridges gaps between adjacent bars.
-    \item Erosion followed by dilation removes thin noise while preserving barcode regions.
-    \item \texttt{cv2.findContours} extracts connected components; candidates are filtered by minimum area and aspect ratio ($\geq 1.5$, since barcodes are wider than tall).
-    \item A \textbf{rotated bounding rectangle} (\texttt{cv2.minAreaRect}) handles skewed captures.
-\end{enumerate}
-
-\subsection{QR Code Detection}
-
-\textbf{OpenCV built-in:} \texttt{cv2.QRCodeDetector} detects the three finder patterns (concentric squares with ratio 1:1:3:1:1), estimates the transformation matrix, rectifies the QR image, and applies Reed--Solomon decoding.
-
-\textbf{From-scratch approach:} QR finder patterns produce a four-level contour hierarchy. By calling \texttt{cv2.findContours} with \texttt{RETR\_TREE} and counting each contour's ancestor depth, the innermost square of each finder pattern is identified at depth $\geq 4$. Three clustered centroids indicate a QR code location.
-
-\subsection{Decoding}
-
-The \texttt{pyzbar} library (wrapping ZBar) decodes 1-D barcodes (EAN-8/13, Code-39/128, UPC) and QR codes by sweeping scan lines for bar-width sequences and feeding them to format-specific decoders with Reed--Solomon error correction. OpenCV's QR detector serves as a complementary decoder for robustness.
-
-\section{Implementation}
-
-The system is implemented in Python using OpenCV, NumPy, and pyzbar. Key functions:
-\begin{itemize}[nosep]
-    \item \texttt{detect\_barcodes\_scratch()} -- gradient-based barcode localisation
-    \item \texttt{detect\_qr\_scratch()} -- hierarchy-based QR finder detection
-    \item \texttt{decode\_image()} -- unified decoding combining pyzbar and OpenCV
-    \item \texttt{scan\_image()} -- end-to-end pipeline returning detections and annotated image
+\subsection{QR Code Localisation}
+QR codes are designed with three Finder Patterns (concentric squares with a 1:1:3:1:1 module ratio). We explored two approaches for detection:
+\begin{itemize}
+    \item \textbf{From Scratch:} Using \texttt{cv2.findContours} with \texttt{RETR\_TREE}, we walk the contour hierarchy to find inner squares located at a depth of at least 4. The centroids of three such squares identify the Finder Patterns, allowing us to form a convex hull enclosing the QR code.
+    \item \textbf{OpenCV Built-in:} The \texttt{cv2.QRCodeDetector} implements a robust version of the above, including perspective rectification and Reed-Solomon error correction.
 \end{itemize}
 
-An interactive \texttt{ipywidgets} GUI allows image upload, scanning, and result export.
-
-\section{Results and Discussion}
-
-The pipeline successfully detects and decodes barcodes and QR codes from both synthetic test images and real-world photographs. The from-scratch gradient method provides reliable localisation, while pyzbar handles the complex format-specific decoding. The two QR detection methods (OpenCV built-in and contour hierarchy) are complementary -- the hierarchy method works even on partially occluded codes where OpenCV's detector may fail.
-
-\textbf{Limitations:} Very small or heavily blurred codes may not be detected by the gradient method. Extremely skewed angles ($>45°$) can reduce the effectiveness of the directional gradient difference.
+\section{Decoding}
+The actual payload decoding relies on \texttt{pyzbar} for 1-D codes and \texttt{cv2.QRCodeDetector} for 2-D codes. \texttt{pyzbar} acts as a wrapper around the ZBar library, which sweeps image scan lines to compute bar-width ratios and apply format-specific decoding algorithms (e.g., EAN, Code-128, PDF417). Our unified \texttt{decode\_image} function aggregates results from all available decoders.
 
 \section{Conclusion}
-
-The project demonstrates that barcode and QR code detection can be achieved from first principles using gradient analysis and morphological operations, complemented by specialised decoding libraries for payload extraction. The modular design allows each stage to be tested independently and extended to new barcode formats.
+The Barcode and QR Code Scanner successfully demonstrates key computer vision concepts—such as gradient analysis, morphological operations, and hierarchical contour analysis—while integrating robust external libraries for the final data extraction step.
 
 \end{document}
