@@ -1,0 +1,96 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics}
+\rfoot{\thepage}
+
+\title{\textbf{Medical Radiomics with DenseNet121 and Grad-CAM}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+
+This report documents the medical radiomics module of the project, which implements a multi-label disease classification pipeline using the NIH ChestX-ray14 dataset. The system uses a fine-tuned DenseNet121 architecture to classify up to 14 different pathologies from chest X-rays. Furthermore, Gradient-weighted Class Activation Mapping (Grad-CAM) is integrated to provide visual explainability by highlighting the regions of the X-ray most indicative of each predicted pathology.
+
+\section{Methodology}
+
+\subsection{Dataset and Preprocessing}
+
+The NIH ChestX-ray14 dataset contains over 112,000 frontal chest X-ray images, each potentially presenting multiple pathologies.
+Data preprocessing involves:
+\begin{enumerate}[nosep]
+    \item \textbf{Multi-label encoding:} Creating a one-hot vector for 14 possible conditions.
+    \item \textbf{Patient-level split:} Partitioning data into training, validation, and testing sets while ensuring that images from the same patient do not cross boundaries, preventing data leakage.
+    \item \textbf{Transformations:} Training data is resized to $224\times224$ pixels, augmented with random horizontal flips, rotations ($\pm10^\circ$), and color jitter, and normalized using standard ImageNet mean and standard deviation statistics.
+\end{enumerate}
+
+\subsection{Model Architecture: DenseNet121}
+
+We employ a DenseNet121 model pre-trained on ImageNet. DenseNets are well-suited for medical imaging due to their dense connectivity pattern, which alleviates the vanishing-gradient problem and encourages feature reuse:
+\begin{equation}
+\mathbf{x}_\ell = H_\ell([\mathbf{x}_0, \mathbf{x}_1, \ldots, \mathbf{x}_{\ell-1}])
+\end{equation}
+where $\mathbf{x}_\ell$ is the output of the $\ell$-th layer, and $H_\ell$ represents a composite function of batch normalization, ReLU, and convolution.
+
+To adapt the model for multi-label classification:
+\begin{itemize}[nosep]
+    \item Early layers (denseblock 1 and 2) are frozen to accelerate training and prevent overfitting.
+    \item The final classifier layer is replaced with a linear layer outputting 14 logits, corresponding to the 14 pathology classes.
+\end{itemize}
+
+\subsection{Training and Evaluation}
+
+The network is trained using the Binary Cross-Entropy with Logits Loss, suitable for multi-label tasks where each class is treated as an independent binary classification problem:
+\begin{equation}
+\mathcal{L}(y, \hat{y}) = -\frac{1}{N} \sum_{i=1}^N \left[ y_i \log(\sigma(\hat{y}_i)) + (1 - y_i) \log(1 - \sigma(\hat{y}_i)) \right]
+\end{equation}
+
+Optimization is performed using Adam with a learning rate scheduler (\texttt{ReduceLROnPlateau}) that reduces the learning rate when the validation AUC plateaus. Mixed-precision training via \texttt{torch.amp} is utilized to maximize throughput and minimize memory consumption. The primary metric for evaluation is the per-class and mean Area Under the Receiver Operating Characteristic Curve (ROC-AUC).
+
+\subsection{Explainability with Grad-CAM}
+
+To provide interpretability for clinical decision support, Grad-CAM is implemented. Grad-CAM visualizes the spatial regions responsible for a specific classification output by computing the gradient of the class score $y^c$ with respect to the feature map activations $A^k$ of the last convolutional layer.
+
+The neuron importance weights $\alpha_k^c$ are computed via global average pooling of the gradients:
+\begin{equation}
+\alpha_k^c = \frac{1}{Z} \sum_i \sum_j \frac{\partial y^c}{\partial A_{i,j}^k}
+\end{equation}
+where $Z$ is the number of pixels in the feature map. The class-discriminative localization map is then obtained by performing a weighted combination of forward activation maps followed by a ReLU:
+\begin{equation}
+L_{\text{Grad-CAM}}^c = \text{ReLU} \left( \sum_k \alpha_k^c A^k \right)
+\end{equation}
+The ReLU ensures that only features that have a positive influence on the class of interest are highlighted.
+
+\section{Implementation Details}
+
+The pipeline is implemented using PyTorch and Torchvision. The core components include:
+\begin{itemize}[nosep]
+    \item \texttt{ChestXrayDataset}: A custom dataset class to handle dynamic image loading, transformation, and multi-label tensor generation.
+    \item \texttt{DenseNet121MultiLabel}: The neural network model definition with customized classifier head and selective layer freezing.
+    \item \texttt{GradCAM}: A hook-based implementation that registers forward and backward hooks on the last convolutional block to capture activations and gradients without modifying the underlying model source code.
+\end{itemize}
+
+\section{Conclusion}
+
+The medical radiomics module successfully demonstrates the application of deep learning for multi-label chest X-ray classification. By fine-tuning a pre-trained DenseNet121 model and leveraging mixed-precision training, the pipeline efficiently handles a large-scale clinical dataset. Furthermore, the integration of Grad-CAM transforms the model from a "black box" into an interpretable diagnostic tool, generating intuitive heatmaps that highlight disease-specific regions, which is a critical requirement for computer-aided diagnostic systems.
+
+\end{document}
