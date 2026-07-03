@@ -1,16 +1,21 @@
-# Computer Vision Project
+# Computer Vision Project - DSi Simulator
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+A comprehensive desktop computer vision suite integrated within a simulated Nintendo DSi XL interface, built using Pygame, OpenCV, and NumPy for a 4th year computer vision course.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
-## Included modules
+## Project Scope & Simulator UI
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+This project uniquely combines advanced computer vision algorithms with an interactive, event-driven user interface that mimics the dual-screen aesthetic of a Nintendo DSi. The shell features a matte white/light gray color scheme, a horizontally scrolling carousel for app selection on the bottom screen, and a top screen displaying the active application or live previews.
+
+## Integrated Computer Vision Applications
+
+- **Barcode / QR Scanner**: Robust image-based decoding utilizing gradient analysis, morphological processing, and fallback logic via OpenCV and `pyzbar` to decode 1-D barcodes and QR codes from images.
+- **Document Scanner**: Automatic document boundary detection using Canny edge detection and contour analysis, followed by perspective correction to produce flat, rectified scans. Includes a manual corner adjustment mode in the DSi interface.
+- **Filters**: An interactive Instagram-style image processing lab allowing users to apply custom 2D convolution kernels, non-linear filters (e.g., median, bilateral), color-space transformations, and special effects, which can be stacked into reusable pipelines.
+- **License Plate Deblurring**: Advanced frequency-domain restoration to recover motion-blurred license plates. It estimates the Point Spread Function (PSF) and applies an optimized, SSIM-guided `unsupervised_wiener` deconvolution to recover a sharp image, culminating with an OCR step.
+- **Medical Radiomics**: A deep learning extension utilizing a fine-tuned DenseNet121 architecture to classify up to 14 different lung pathologies from the NIH ChestX-ray14 dataset. Features Grad-CAM explainability to generate heatmaps highlighting disease-specific regions on the X-rays.
 
 ## Run
 
