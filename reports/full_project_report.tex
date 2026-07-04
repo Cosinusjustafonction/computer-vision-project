@@ -18,7 +18,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\rhead{Ilyass El Mesbahi -- Windmakers}
+\rhead{Ilyass El Mesbahi}
 \lhead{Computer Vision Platform}
 \rfoot{\thepage}
 
@@ -45,7 +45,7 @@
 \thispagestyle{fancy}
 
 \begin{abstract}
-This report documents a modular computer vision platform built with Pygame and OpenCV that integrates four specialised image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, and license plate deblurring via frequency-domain Wiener filtering---inside a standalone desktop interface. The system adopts an event-driven architecture with state-based screen management, enabling clean separation between rendering, image processing, and user interaction. Each module is designed to accept arbitrary input images, making the pipeline reusable across domains. This report focuses on the major classes, functions, and the mathematical foundations behind each processing stage.
+This report documents a modular computer vision platform built with Pygame and OpenCV that integrates five specialised image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, license plate deblurring via frequency-domain Wiener filtering, and Medical Radiomics analysis with DenseNet121---inside a standalone desktop interface. The system adopts an event-driven architecture with state-based screen management, enabling clean separation between rendering, image processing, and user interaction. Each module is designed to accept arbitrary input images, making the pipeline reusable across domains. This report focuses on the major classes, functions, and the mathematical foundations behind each processing stage.
 \end{abstract}
 
 \tableofcontents
@@ -506,4 +506,19 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 
 This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
 
+
+
+%=============================================================================
+\section{Medical Radiomics}
+%=============================================================================
+
+\subsection{DenseNet121 Architecture}
+The radiomics pipeline employs a DenseNet121 architecture. Dense connections improve gradient flow and feature reuse across layers, crucial for identifying subtle medical features. The classification head outputs independent probabilities for multiple disease classes via sigmoid activation.
+
+\subsection{Grad-CAM Interpretability}
+To explain the DenseNet121 model's predictions, Gradient-weighted Class Activation Mapping (Grad-CAM) is used to generate heatmaps:
+\[
+\text{CAM}_c = \text{ReLU}\left(\sum_k w_k^c A^k\right), \quad \text{where } w_k^c = \frac{1}{Z}\sum_i\sum_j \frac{\partial Y_c}{\partial A_{i,j}^k}
+\]
+The resulting heatmap is overlaid onto the original X-ray to highlight diagnostic regions.
 \end{document}

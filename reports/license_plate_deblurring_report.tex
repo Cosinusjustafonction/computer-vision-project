@@ -14,7 +14,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\rhead{Ilyass El Mesbahi -- Windmakers}
+\rhead{Ilyass El Mesbahi}
 \lhead{License Plate Deblurring}
 \rfoot{\thepage}
 
@@ -73,7 +73,7 @@ The PSF is converted to an OTF by placing it at the array origin (avoiding phase
 
 \subsection{Post-Processing}
 
-\textbf{Total Variation denoising} (\texttt{denoise\_tv\_chambolle}, weight $= 0.10$) removes residual ringing artefacts from the Wiener output. \textbf{SSIM-guided blending} prevents catastrophic results on real images: if $\text{SSIM}(\text{restored}, \text{original}) < 0.45$, the pipeline falls back to CLAHE enhancement; if between 0.45 and 0.75, the result is alpha-blended with the original.
+\textbf{Unsupervised Wiener} (\texttt{unsupervised\_wiener} from \texttt{skimage.restoration}) estimates the regularization parameter automatically without needing manual tuning or additional TV denoising. \textbf{SSIM-guided blending} prevents catastrophic results on real images: if $\text{SSIM}(\text{restored}, \text{original}) < 0.45$, the pipeline falls back to CLAHE enhancement; if between 0.45 and 0.75, the result is alpha-blended with the original.
 
 \subsection{Optional CNN Estimator}
 
@@ -111,8 +111,6 @@ A regularisation parameter sweep shows optimal $K \approx 10^{-3}$--$10^{-2}$ fo
 Naive inverse ($Y/H$) & Linear, closed-form & None & Catastrophic \\
 Wiener filter & Linear, closed-form & Gaussian & Moderate ringing \\
 Richardson--Lucy & Iterative, Poisson & Poisson & Sharper, may over-iterate \\
-Total Variation & Iterative, variational & General & Blocky, no ringing \\
-Wiener + TV & Hybrid & Gaussian & Best compromise \\
 \bottomrule
 \end{tabular}
 \end{center}

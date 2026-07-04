@@ -1,0 +1,57 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex plus .2ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Ilyass El Mesbahi -- Windmakers}
+\lhead{Medical Radiomics}
+\rfoot{\thepage}
+
+\title{\textbf{Medical Radiomics}\\[4pt]
+\large Computer Vision Project Report}
+\author{Ilyass El Mesbahi \\ \textit{Windmakers}}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{Introduction}
+
+This project implements a multi-label disease classification model based on DenseNet121 for medical radiomics analysis. The model is trained on chest X-ray datasets to predict the presence of multiple pathologies and employs Grad-CAM for visual explainability.
+
+\section{Methodology}
+
+\subsection{Model Architecture}
+
+The core architecture uses a \textbf{DenseNet121} network. Dense connections improve gradient flow and feature reuse across layers, making it highly effective for medical imaging tasks where subtle features are crucial.
+
+The model replaces the standard classification head with a custom fully-connected layer outputting probabilities for multiple disease classes, followed by a sigmoid activation for independent multi-label prediction.
+
+\subsection{Grad-CAM Explainability}
+
+To interpret the model's predictions, Gradient-weighted Class Activation Mapping (Grad-CAM) is integrated:
+\begin{enumerate}[nosep]
+    \item Forward pass the image to get class logits.
+    \item Backward pass the specific class logit to compute gradients with respect to the last convolutional feature maps.
+    \item Global average pool the gradients to obtain channel weights.
+    \item Multiply the feature maps by the channel weights and apply a ReLU activation to generate a spatial heatmap.
+    \item The heatmap is upsampled and overlaid on the original X-ray to highlight regions driving the prediction.
+\end{enumerate}
+
+\section{Results and Conclusion}
+
+The DenseNet121-based classifier successfully identifies multiple pathologies from chest X-rays. The integration of Grad-CAM provides critical explainability, essential for clinical settings where practitioners must understand the basis of algorithmic diagnoses.
+
+\end{document}
