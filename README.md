@@ -10,7 +10,7 @@ Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th yea
 - **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
 - **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
 - **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **License Plate Deblurring**: motion PSF estimation, unsupervised Wiener restoration, and OCR.
 
 ## Run
 
