@@ -11,16 +11,16 @@ pygame.init()
 # ── Shell layout constants ──────────────────────────────────────────────────
 WIN_W, WIN_H = 1000, 1000
 SHELL_OVERFLOW = 60          # body extends this far past each window edge
-SHELL_COL      = (109, 26, 42)
-SHELL_DARK     = (75, 15, 28)
-SHELL_MID      = (130, 40, 58)
-SHELL_SHAD     = (50, 8, 18)
+SHELL_COL      = (240, 240, 245)  # Matte white shell body
+SHELL_DARK     = (200, 200, 210)  # Darker shell border
+SHELL_MID      = (220, 220, 230)  # Midtone shell highlight
+SHELL_SHAD     = (180, 180, 190)  # Shadow for hinge/details
 BG_COL         = (18, 12, 18)
-BEZEL_COL      = (18, 12, 18)
-BTN_ABXY       = (200, 200, 210)
-BTN_DPAD       = (28, 22, 35)
-BTN_SMALL      = (155, 130, 140)
-HINGE_COL      = (85, 18, 32)
+BEZEL_COL      = (20,  20,  20)   # Dark bezels around screens
+BTN_ABXY       = (255, 255, 255)  # White buttons
+BTN_DPAD       = (230, 230, 235)  # Light gray D-pad
+BTN_SMALL      = (200, 200, 210)  # Light gray Start/Select
+HINGE_COL      = (210, 210, 215)  # Matte light gray hinge
 
 # Screen areas (where content goes)
 TOP_RECT = pygame.Rect(100, 50, 800, 430)

@@ -45,7 +45,7 @@
 \thispagestyle{fancy}
 
 \begin{abstract}
-This report documents a modular computer vision platform built with Pygame and OpenCV that integrates four specialised image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, and license plate deblurring via frequency-domain Wiener filtering---inside a standalone desktop interface. The system adopts an event-driven architecture with state-based screen management, enabling clean separation between rendering, image processing, and user interaction. Each module is designed to accept arbitrary input images, making the pipeline reusable across domains. This report focuses on the major classes, functions, and the mathematical foundations behind each processing stage.
+This report documents a modular computer vision platform simulating a Nintendo DSi XL hardware shell, built with Pygame and OpenCV. It integrates four specialised image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, and license plate deblurring via frequency-domain Wiener filtering---inside an interactive desktop interface. The system adopts an event-driven architecture with state-based screen management, enabling clean separation between UI rendering, image processing, and user interaction. Each module is designed to accept arbitrary input images, making the pipeline reusable across domains. This report focuses on the major classes, functions, and the mathematical foundations behind each processing stage within the DSi simulator context.
 \end{abstract}
 
 \tableofcontents
@@ -57,7 +57,7 @@ This report documents a modular computer vision platform built with Pygame and O
 
 \subsection{Desktop Application Design}
 
-The final system is delivered as a desktop Pygame application built around a central home screen and a set of specialised processing modules. The interface manages navigation, file loading, parameter adjustment, and result visualisation, while OpenCV and NumPy handle the underlying image-processing computations. This separation keeps algorithmic logic decoupled from presentation.
+The final system is delivered as a desktop Pygame application built to resemble the Nintendo DSi XL interface, structured around a central home screen carousel and a set of specialised processing modules. The interface manages navigation, file loading, parameter adjustment, and result visualisation, while OpenCV and NumPy handle the underlying image-processing computations. This separation keeps algorithmic logic decoupled from presentation.
 
 \subsection{Module Dependency Graph}
 
