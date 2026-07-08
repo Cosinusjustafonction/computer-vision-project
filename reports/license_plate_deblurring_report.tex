@@ -73,7 +73,7 @@ The PSF is converted to an OTF by placing it at the array origin (avoiding phase
 
 \subsection{Post-Processing}
 
-\textbf{Total Variation denoising} (\texttt{denoise\_tv\_chambolle}, weight $= 0.10$) removes residual ringing artefacts from the Wiener output. \textbf{SSIM-guided blending} prevents catastrophic results on real images: if $\text{SSIM}(\text{restored}, \text{original}) < 0.45$, the pipeline falls back to CLAHE enhancement; if between 0.45 and 0.75, the result is alpha-blended with the original.
+\textbf{SSIM-guided blending} prevents catastrophic results on real images. The pipeline utilizes the `unsupervised_wiener` filter from `skimage.restoration` which automatically estimates the optimal regularization parameter and the original image without the need for manual hyper-parameter tuning. If the deconvolution produces severe artifacts such that $\text{SSIM}(\text{restored}, \text{original}) < 0.75$, the pipeline automatically falls back to a simpler enhancement method (CLAHE + unsharp masking) to preserve the structural integrity of the license plate.
 
 \subsection{Optional CNN Estimator}
 
@@ -111,8 +111,7 @@ A regularisation parameter sweep shows optimal $K \approx 10^{-3}$--$10^{-2}$ fo
 Naive inverse ($Y/H$) & Linear, closed-form & None & Catastrophic \\
 Wiener filter & Linear, closed-form & Gaussian & Moderate ringing \\
 Richardson--Lucy & Iterative, Poisson & Poisson & Sharper, may over-iterate \\
-Total Variation & Iterative, variational & General & Blocky, no ringing \\
-Wiener + TV & Hybrid & Gaussian & Best compromise \\
+Unsupervised Wiener & Statistical, Automatic & Gaussian & Best compromise, no tuning \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -121,10 +120,10 @@ Wiener + TV & Hybrid & Gaussian & Best compromise \\
 
 For real blurred plates, PSF estimation is imperfect and aggressive deconvolution produces colour ringing. The pipeline addresses this via:
 \begin{itemize}[nosep]
-    \item Conservative $K$ candidates: $(0.03, 0.05, 0.08, 0.1, 0.15, 0.2)$
+    \item Automatic estimation of regularisation parameter via \texttt{unsupervised\_wiener}
     \item Maximum blur length capped at 25\,px
-    \item SSIM-based quality gate with alpha blending toward the original
-    \item CLAHE + unsharp fallback when deconvolution fails entirely
+    \item SSIM-based quality gate ($\text{SSIM} \geq 0.75$) to evaluate restoration
+    \item CLAHE + unsharp fallback when deconvolution fails or introduces severe ringing
     \item OCR via EasyOCR on the restored plate for end-to-end readability verification
 \end{itemize}
 

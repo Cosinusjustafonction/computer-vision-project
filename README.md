@@ -1,16 +1,17 @@
 # Computer Vision Project
 
-Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course.
+Desktop computer vision suite built with Pygame, OpenCV, and NumPy for a 4th year computer vision course. The project is designed as a Nintendo DSi simulator, presenting a clean dual-screen-like UI managed in a carousel to navigate between different computer vision applications.
 
 **Team:** Windmakers  
 **Author:** Ilyass El Mesbahi
 
 ## Included modules
 
-- **Barcode / QR Scanner**: image-based decoding with multiple preprocessing passes and OpenCV fallback logic.
-- **Document Scanner**: document detection, perspective correction, manual corner adjustment, and scan enhancement.
-- **Filters**: custom kernel editing, preset filters, and stacked visual effects.
-- **License Plate Deblurring**: motion PSF estimation, Wiener restoration, TV denoising, and OCR.
+- **Barcode / QR Scanner**: Image-based decoding with multiple preprocessing passes and OpenCV fallback logic. Features custom gradient and hierarchy-based code localisation.
+- **Document Scanner**: Document detection, perspective correction, manual corner adjustment, and scan enhancement. Built using edge detection and Hough transform strategies.
+- **Filters**: Custom kernel editing, preset filters (like sepia, edge, pencil sketch), and stacked visual effects inspired by Instagram.
+- **License Plate Deblurring**: Unsupervised frequency-domain Wiener restoration, motion PSF estimation, and OCR. Implements SSIM-guided quality checks to prevent severe artifacts.
+- **Medical Radiomics**: An advanced Medical Radiomics extension targeting the NIH ChestX-ray14 dataset. Utilises a DenseNet121 model for multi-label disease classification and Grad-CAM for deep feature explainability and heatmaps (available in notebooks).
 
 ## Run
 
