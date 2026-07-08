@@ -45,7 +45,7 @@
 \thispagestyle{fancy}
 
 \begin{abstract}
-This report documents a modular computer vision platform built with Pygame and OpenCV that integrates four specialised image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, and license plate deblurring via frequency-domain Wiener filtering---inside a standalone desktop interface. The system adopts an event-driven architecture with state-based screen management, enabling clean separation between rendering, image processing, and user interaction. Each module is designed to accept arbitrary input images, making the pipeline reusable across domains. This report focuses on the major classes, functions, and the mathematical foundations behind each processing stage.
+This report documents a modular computer vision platform built with Pygame and OpenCV that integrates five specialised image-processing applications---barcode/QR scanning, document scanning with perspective correction, Instagram-style filters with custom convolution, license plate deblurring via unsupervised frequency-domain Wiener filtering, and Medical Radiomics with Grad-CAM---inside a standalone desktop interface. The system adopts an event-driven architecture with state-based screen management, mimicking the Nintendo DSi interface. Each module is designed to accept arbitrary input images, making the pipeline reusable across domains. This report focuses on the major classes, functions, and the mathematical foundations behind each processing stage.
 \end{abstract}
 
 \tableofcontents
@@ -328,25 +328,9 @@ The PSF is converted to the OTF by zero-padding to image dimensions and applying
 H(u,v) = \mathcal{F}\!\left\{\text{circshift}(\text{pad}(\text{PSF}))\right\}
 \]
 
-\subsubsection{Wiener Filter}
+\subsubsection{Unsupervised Wiener Filter}
 
-The minimum-mean-square-error estimator in the frequency domain:
-\[
-\hat{X}(u,v) = \frac{H^*(u,v)}{|H(u,v)|^2 + K} \cdot Y(u,v)
-\]
-where $Y = \mathcal{F}\{y\}$ is the blurred image spectrum and $K = \sigma_n^2 / \sigma_x^2$ is the noise-to-signal power ratio. In practice $K$ is treated as a tuneable regularisation parameter.
-
-\subsubsection{Best-$K$ Selection}
-
-The function \texttt{\_best\_K\_wiener(channel, psf, candidates)} tests $K \in \{0.03, 0.05, 0.08, 0.10, 0.15, 0.20\}$ and selects the value maximising the quality score (Section~\ref{sec:quality}).
-
-\subsubsection{Total Variation Post-Processing}
-
-The Chambolle TV denoising algorithm minimises:
-\[
-\min_u \; \frac{1}{2}\|u - f\|_2^2 + \lambda \int |\nabla u|\,dx\,dy
-\]
-with weight $\lambda = 0.10$, removing Gibbs ringing while preserving edges.
+The minimum-mean-square-error estimator in the frequency domain leverages the \texttt{unsupervised\_wiener} from \texttt{skimage.restoration}, which automatically finds the optimal regularisation parameter without user intervention.
 
 \subsubsection{Automatic PSF Estimation}
 
@@ -359,7 +343,7 @@ with weight $\lambda = 0.10$, removing Gibbs ringing while preserving edges.
 \end{enumerate}
 
 \paragraph{Length via Grid Search.}
-Coarse $L \in \{5, 9, 13, \ldots, 25\}$, then fine search $\pm 3$ around best. Each candidate is evaluated by Wiener deconvolution with the best $K$, followed by the quality score.
+Coarse $L \in \{5, 9, 13, \ldots, 25\}$, then fine search $\pm 3$ around best. Each candidate is evaluated by unsupervised Wiener deconvolution followed by the quality score.
 
 \subsubsection{Quality Scoring}
 \label{sec:quality}
@@ -379,16 +363,14 @@ The Laplacian variance measures edge density; higher values indicate sharper ima
 
 \subsubsection{SSIM-Guided Output Blending}
 
-The final output adapts based on restoration quality:
+The final output adapts based on restoration quality to prevent catastrophic artifacts:
 \[
 I_{\text{out}} =
 \begin{cases}
-\text{CLAHE}(I_{\text{original}}) & \text{SSIM} < 0.45 \quad \text{(catastrophic)} \\
-\alpha\, I_{\text{restored}} + (1{-}\alpha)\,I_{\text{original}} & 0.45 \leq \text{SSIM} < 0.75 \\
+\text{CLAHE}(I_{\text{original}}) & \text{SSIM} < 0.75 \quad \text{(catastrophic)} \\
 I_{\text{restored}} + 0.3\,(I_{\text{restored}} - G_\sigma) & \text{SSIM} \geq 0.75
 \end{cases}
 \]
-with $\alpha = (\text{SSIM} - 0.45) / 0.30$.
 
 \subsubsection{Plate Detection}
 
@@ -501,9 +483,27 @@ Carousel lerp & components & $p \mathrel{+}= v\,\Delta t\,(p_t - p)$ \\
 \end{center}
 
 %=============================================================================
+\section{Medical Radiomics}
+%=============================================================================
+
+\subsection{Multi-Label Disease Classification}
+The project includes a Medical Radiomics module that classifies 14 thoracic pathologies from the NIH ChestX-ray14 dataset. Given that a patient may have multiple diseases, the problem is formulated as a multi-label classification task using a DenseNet121 architecture.
+\[
+\mathbf{x}_\ell = H_\ell([\mathbf{x}_0, \mathbf{x}_1, \dots, \mathbf{x}_{\ell-1}])
+\]
+The model outputs 14 logits, mapping to probabilities using the sigmoid function, and is trained via Binary Cross-Entropy loss.
+
+\subsection{Grad-CAM Explainability}
+To improve clinical trust, the model employs Grad-CAM (Gradient-weighted Class Activation Mapping) to produce heatmaps that highlight the most salient image regions contributing to a specific pathology prediction:
+\[
+L^c_{\text{Grad-CAM}} = \text{ReLU}\left( \sum_k \alpha_k^c A^k \right)
+\]
+where $\alpha_k^c$ are the globally average-pooled gradients of the target class score with respect to the feature maps $A^k$. This ensures the model bases its predictions on clinically relevant anatomical features rather than artifacts.
+
+%=============================================================================
 \section{Conclusion}
 %=============================================================================
 
-This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, and motion deblurring---is encapsulated in its own class with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to all processing tasks. Key algorithmic contributions include multi-strategy document detection with four fallback approaches, SSIM-guided Wiener deconvolution with adaptive blending for robust real-world plate restoration, and a recipe-based filter stacking system. All image-processing functions accept arbitrary input, making the system extensible to new domains without architectural changes.
+This project demonstrates a modular, event-driven computer vision platform where each application---barcode decoding, document scanning, image filtering, motion deblurring, and medical radiomics---is encapsulated in its own module with well-defined interfaces. The shared utility layer ensures code reuse, while the desktop interface provides a single consistent entry point to the core image-processing tasks. Key algorithmic contributions include multi-strategy document detection, SSIM-guided unsupervised Wiener deconvolution for robust real-world plate restoration, a recipe-based filter stacking system, and deep feature interpretability via Grad-CAM. All image-processing functions accept arbitrary input, making the system robust and extensible.
 
 \end{document}
